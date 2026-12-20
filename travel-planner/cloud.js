@@ -1,10 +1,18 @@
 const db=window.supabase.createClient('https://kqoaqrtdfcpslhbsbnmo.supabase.co','sb_publishable_hqAEJ-N6z8qoDwal_x2JWw_RMBovBWY',{auth:{detectSessionInUrl:false,storageKey:'planner-auth-v1'}})
 const home='together.html'
 const signin='login.html'
-const leave=()=>{document.documentElement.style.visibility='hidden';location.replace(signin)}
+
+const requested=new URLSearchParams(location.search).get('edit')||''
+const intent=/^(new|d[1-9]|d1[0-3]|prep|check|money|expense)$/.test(requested)?requested:''
+const target=intent==='new'?home+'?edit=new':intent?'shared-trip.html?edit='+intent:home
+const leave=(login=false)=>{
+ document.documentElement.style.visibility='hidden'
+ const viewing=location.pathname.endsWith('/shared-trip.html')
+ location.replace(login?signin+'?edit='+intent:viewing?'trip.html':'index.html')
+}
 async function requireMember(){
  const {data:{user}}=await db.auth.getUser()
- if(!user){leave();return}
+ if(!user){leave(Boolean(intent));return}
  const {data,error}=await db.rpc('planner_member')
  if(error)throw error
  if(!data){await db.auth.signOut({scope:'local'});leave();return}
@@ -20,7 +28,7 @@ function fail(){
 if(document.querySelector('#signin')){
  const form=document.querySelector('#signin'),out=form.querySelector('output')
  const code=new URLSearchParams(location.hash.slice(1)).get('start')
- history.replaceState(null,'',location.pathname)
+ history.replaceState(null,'',location.pathname+location.search)
  if(code){
   document.querySelector('h1').textContent='첫 비밀번호 설정'
   form.querySelector('button').textContent='설정하고 시작하기'
@@ -45,7 +53,7 @@ if(document.querySelector('#signin')){
    }
    const res=await db.rpc('planner_member')
    if(res.data!==true){await db.auth.signOut({scope:'local'});throw Error()}
-   location.replace(home)
+   location.replace(target)
   }catch{out.textContent=code?'이메일을 확인해 주세요. 이미 설정했다면 일반 로그인을 이용하세요.':'이메일과 비밀번호 또는 연결 상태를 확인해 주세요.'}
   finally{form.querySelector('button').disabled=false}
  }

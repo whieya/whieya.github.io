@@ -61,4 +61,5 @@ function form(idx){
  dlg.showModal()
 }
 render()
+if(intent==='new'){history.replaceState(null,'',location.pathname);form()}
 })().catch(fail)
