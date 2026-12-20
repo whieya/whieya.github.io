@@ -195,54 +195,54 @@ window.seed={
     },
     {
       "city": "파리",
-      "title": "루브르에서 몽마르트까지",
+      "title": "노트르담에서 몽마르트까지",
       "items": [
         {
-          "time": "8:40",
-          "name": "가르니에 외관+라파예트 백화점 구경",
-          "detail": "08:40 출발 → 지하철 13호선 → 09:10 Saint-Lazare 하차 → 09:30 가르니에 도착. 라파예트 옥상 구경.",
-          "place": "Palais Garnier"
+          "time": "9:00",
+          "name": "숙소 출발 → 노트르담",
+          "detail": "09:00 출발 → 13호선 Mairie de Clichy 탑승 → Invalides 환승 RER C → Saint-Michel Notre-Dame 하차 → 09:50 도착 목표",
+          "place": "Notre-Dame de Paris"
+        },
+        {
+          "time": "9:50",
+          "name": "노트르담 대성당",
+          "detail": "무료 입장, 10:10쯤 입장해 11:20 출발. 24일 미사는 16:00부터라 오전 관광이 안전함",
+          "place": "Notre-Dame de Paris"
         },
         {
           "time": "11:20",
-          "name": "가르니에 출발 → 루브르",
-          "detail": "가르니에/라파예트 09:30-11:20, 11:20 출발 → 루브르 12:00 도착",
+          "name": "노트르담 출발 → 루브르",
+          "detail": "센강 따라 도보 약 25분 → 12:00 루브르 도착 목표",
           "place": "Musée du Louvre"
         },
         {
           "time": "12:30",
           "name": "루브르 입장",
-          "detail": "루브르 12:30 입장 → 15:30 종료",
+          "detail": "12:30 입장 → 15:00 종료 목표. 몽마르뜨 일몰을 맞추려고 기존 15:30보다 30분 일찍 나옴",
           "place": "Musée du Louvre"
         },
         {
           "time": "15:40",
-          "name": "팔레루아얄 정원",
-          "detail": "루브르에서 도보 10분 → 팔레루아얄 15:40-16:20",
-          "place": "Jardin du Palais Royal"
+          "name": "라파예트 백화점 + 가르니에 외관",
+          "detail": "팔레루아얄역 7호선 → Chaussée d'Antin-La Fayette 하차. 돔 아래 트리와 쇼윈도 구경, 가르니에 외관은 지나가며 사진. 24일은 18:00 조기 마감 가능성이 있어 늦게 오면 안 됨",
+          "place": "Galeries Lafayette Paris Haussmann"
         },
         {
-          "time": "16:30",
-          "name": "노트르담 이동",
-          "detail": "팔레루아얄 16:20 출발 → 노트르담 16:50 도착, 미사 전 입장",
-          "place": "Notre-Dame de Paris"
+          "time": "16:45",
+          "name": "라파예트 출발 → 몽마르뜨",
+          "detail": "Trinité역 12호선 → Abbesses 하차 → 걸어 올라가 17:20 사크레쾨르 앞 도착 목표. 일몰 16:57이라 도착하면 해는 졌지만 푸른 시간대와 야경을 같이 볼 수 있음",
+          "place": "Basilique du Sacré-Cœur"
         },
         {
-          "time": "17:30",
+          "time": "17:20",
           "name": "몽마르뜨 언덕/사크레쾨르",
-          "detail": "노트르담 17:30 출발 → 몽마르뜨 18:10 도착, 야경 · 18:00 일정과 출발 시각 확인 필요",
+          "detail": "계단에서 파리 야경, 성당 외관과 테르트르 광장 짧게. 18:00 저녁기도·18:30 미사가 있어 내부는 조용히, 18:20 출발 목표",
           "place": "Basilique du Sacré-Cœur"
         },
         {
-          "time": "18:00",
-          "name": "몽마르뜨/사크레쾨르",
-          "detail": "노트르담 18:00 출발 → 몽마르뜨 18:40 도착, 야경 19:40까지 · 17:30 일정과 출발 시각 확인 필요",
-          "place": "Basilique du Sacré-Cœur"
-        },
-        {
-          "time": "19:40",
-          "name": "몽마르뜨 출발",
-          "detail": "19:40 출발 → 20:20 도착 예상",
+          "time": "18:20",
+          "name": "몽마르뜨 출발 → 숙소",
+          "detail": "Abbesses역 12호선 → Saint-Lazare 환승 13호선 → 19:10쯤 숙소 도착 목표. 저녁은 몽마르뜨에서 이른 저녁을 먹거나 숙소 근처에서 해결",
           "place": ""
         }
       ]
