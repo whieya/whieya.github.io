@@ -26,13 +26,13 @@ const schemas={
 const choices={side,status:states,invitation:['미정','종이','모바일','둘 다','전달 완료']}
 function toast(s){clearTimeout(timer);$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').textContent='',3500)}
 const btn=(text,key,val,cl='')=>'<button class="'+cl+'" data-'+key+'="'+esc(val)+'">'+esc(text)+'</button>'
-const add=k=>btn('＋ 추가','add',k,'solid')
+
 const metrics=rows=>'<div class="metrics">'+rows.map(([a,b,c])=>'<div class="metric"><small>'+a+'</small><strong>'+esc(b)+'</strong><small>'+esc(c)+'</small></div>').join('')+'</div>'
 const head=(title,sub,action='')=>'<div class="bar heading"><div><h2>'+title+'</h2><p>'+sub+'</p></div>'+action+'</div>'
 const empty=s=>'<p class="empty">'+s+'</p>'
 const pill=(s,c='')=>'<span class="pill '+c+'">'+esc(s)+'</span>'
 const table=(headers,body)=>'<div class="scroll"><table><thead><tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
-const tr=(r,cells)=>'<tr data-id="'+r.id+'">'+cells.map((x,i)=>'<td class="'+(typeof x==='string'&&x.startsWith('₩')?'num':'')+'">'+(i===0?btn(x,'id',r.id):esc(x))+'</td>').join('')+'</tr>'
+
 function dateOf(p){if(p.offset==null)return p.date||'';return new Date(Date.parse(settings().date)-p.offset*86400000).toISOString().slice(0,10)}
 function tasks(){return all('task').sort((a,b)=>(dateOf(a.payload)||'9999').localeCompare(dateOf(b.payload)||'9999'))}
 function checklist(list){
@@ -42,16 +42,7 @@ function checklist(list){
  }).join('')||empty('표시할 항목이 없어요.')
 }
 const panel=body=>'<section class="panel">'+body+'</section>'
-function overview(){
- const s=settings(),diff=Math.round((Date.parse(s.date)-Date.parse(today()))/86400000)
- const date=new Date(s.date+'T'+s.time+':00+09:00').toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'})
- const ts=tasks(),n=ts.filter(r=>r.payload.done).length,g=all('guest'),b=all('budget').filter(r=>!r.payload.meal)
- return '<div class="hero"><small>OUR WEDDING</small><h1 class="count">'+(diff===0?'D-DAY':diff>0?'D−'+diff:'D+'+(-diff))+'</h1><p>'+esc(date)+'</p><div class="row">'+esc(s.name)+btn('예식 정보','id',all('settings')[0].id)+'</div></div>'+
- metrics([['준비 진행',n+' / '+ts.length,'완료한 항목'],['예상 하객',sum(g,'count')+'명','인원 미입력 '+g.filter(r=>r.payload.count==null).length+'건'],['식대 제외 예산',won(sum(b,'total')),'최종금액 입력분'],['남은 잔금',won(sum(b,'balance')),'잔금 입력분']])+
- '<div class="cols">'+panel(head('다가오는 준비 일정','추천 날짜는 예식일 기준으로 계산해요.','<a class="button" href="#task">전체 보기 →</a>')+checklist(ts.filter(r=>!r.payload.done).slice(0,5)))+
- '<div>'+nextMeetup()+panel(head('남은 결제','잔금이 큰 항목부터 표시해요.','<a href="#budget">예산 →</a>')+b.filter(r=>r.payload.balance>0).sort((a,b)=>b.payload.balance-a.payload.balance).slice(0,4).map(r=>'<div class="item"><div>'+esc(nameOf(r))+'</div>'+btn(won(r.payload.balance),'id',r.id)+'</div>').join(''))+
- panel('<h3>바로 가기</h3><div class="actions"><a class="button" href="../travel-planner/">여행 플래너 ↗</a><a class="button" target="_blank" rel="noreferrer" href="https://docs.google.com/spreadsheets/d/'+encodeURIComponent(s.sheet)+'/edit">원본 시트 ↗</a></div><small>이후 변경사항은 두 사람의 플래너에만 저장됩니다.</small>')+'</div></div>'
-}
+
 function choose(key,label,opts,value){return '<select aria-label="'+label+'" data-filter="'+key+'"><option value="">'+label+'</option>'+opts.map(x=>'<option '+(x===value?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'}
 function filters(extra=''){return '<div class="filters"><input type="search" id="query" placeholder="이름, 항목, 메모 검색" aria-label="검색" value="'+esc(search)+'">'+extra+'</div>'}
 const match=r=>!search||Object.values(r.payload).join(' ').toLowerCase().includes(search.toLowerCase())
@@ -59,7 +50,7 @@ function content(){
  let list=all(tab),rows=list.filter(match)
  if(tab==='task'){
   rows=tasks().filter(r=>match(r)&&(!filter||(r.payload.done?'완료':'진행 중')===filter))
-  return panel(checklist(rows))
+  return taskGroups(rows)
  }
  if(tab==='budget'){
   rows=rows.filter(r=>!r.payload.meal&&(!filter||filter===r.payload.category)&&(!status||(status==='잔금 있음'?r.payload.balance>0:r.payload.total==null)))
@@ -68,7 +59,7 @@ function content(){
  if(tab==='guest'||tab==='gift'){
   rows=rows.filter(r=>(!filter||r.payload.side===filter)&&(!group||r.payload.group===group)&&(!status||(status==='인원 미입력'?r.payload.count==null:(r.payload.status||'미정')===status)))
   let guest=tab==='guest'
-  return '<p class="note">'+rows.length+'건 · '+(guest?'입력 인원 '+sum(rows,'count')+'명':'합계 '+won(sum(rows,'amount')))+'</p>'+table(guest?['이름','구분','관계','소속','인원','참석','청첩장','메모']:['이름','구분','관계','금액','전달 방식','감사 인사','메모'],rows.map(r=>{let p=r.payload;return tr(r,guest?[p.name||'이름 미입력',p.side,p.group,p.affiliation,p.count??'—',p.status,p.invitation,p.memo]:[p.name,p.side,p.group,won(p.amount),p.method,p.thanks?'완료':'미완료',p.memo])}).join(''))
+  return '<p class="note">'+rows.length+'건 · '+(guest?'입력 인원 '+sum(rows,'count')+'명':'합계 '+won(sum(rows,'amount')))+'</p>'+table(guest?['이름','구분','관계','소속','인원','참석','청첩장','메모']:['이름','구분','관계','금액','전달 방식','감사 인사','메모'],rows.slice(0,limit).map(r=>{let p=r.payload;return tr(r,guest?[p.name||'이름 미입력',p.side,p.group,p.affiliation,p.count??'—',p.status,p.invitation,p.memo]:[p.name,p.side,p.group,won(p.amount),p.method,p.thanks?'완료':'미완료',p.memo])}).join(''))+(rows.length>limit?btn('50건 더 보기 · 남은 '+(rows.length-limit)+'건','more','', 'ghost loadMore'):'')
  }
  return ''
 }
@@ -91,30 +82,25 @@ function meetupPanel(){
  panel('<div class="bar"><h3>예정된 청모</h3>'+pill(next.length+'건')+'</div>'+(meetupList(next)||empty('예정된 청모가 없어요. 날짜가 정해지면 추가해 주세요.')))+
  panel('<details id="finished"><summary>완료한 청모 · '+done.length+'건</summary>'+ (meetupList(done)||empty('완료한 청모가 여기에 모여요.'))+'</details>')
 }
-function nextMeetup(){
- const first=meetings().filter(r=>r.payload.date>=today()).slice(0,1)
- return panel('<div class="bar"><h3>다음 청모</h3><a href="#meeting" class="button">청모 일정 →</a></div>'+(meetupList(first)||btn('＋ 청모 추가','add','meeting','ghost')))
-}
+
 function page(){
  if(tab==='home')return overview()
  if(tab==='meeting')return meetupPanel()
  if(tab==='archive')return head('휴지통','보관한 항목을 다시 가져올 수 있어요.')+panel(items.filter(r=>r.archived).map(r=>'<div class="item"><div>'+esc(nameOf(r))+' · '+typeName[r.kind]+'</div>'+btn('복원','restore',r.id)+'</div>').join('')||empty('보관한 항목이 없어요.'))
  const list=all(tab),distinct=k=>[...new Set(list.map(r=>r.payload[k]).filter(Boolean))]
+ if(tab==='task')return taskPage()
+
  const result='<div id="results">'+content()+'</div>'
- if(tab==='task'){
-  const done=list.filter(r=>r.payload.done).length
-  return head('준비 일정',done+' / '+list.length+'개 완료 · 추천 일정의 날짜를 직접 지정할 수 있어요.',add(tab))+'<progress max="'+(list.length||1)+'" value="'+done+'"></progress>'+filters(choose('filter','전체 상태',['진행 중','완료'],filter))+result
- }
  if(tab==='budget'){
   const b=list.filter(r=>!r.payload.meal),meal=list.find(r=>r.payload.meal),p=meal.payload,unit=p.quote-p.discount,price=unit*p.quantity
   return head('결혼 예산','최종 금액과 잔금은 각 열에 입력한 값만 합산해요.',add('budget'))+
    metrics([['식대 제외',won(sum(b,'total')),'금액 미입력 '+b.filter(r=>r.payload.total==null).length+'건'],['잔금',won(sum(b,'balance')),'명시된 잔금 합계'],['예상 식대',won(price),won(unit)+' × '+p.quantity+'명'],['식대 포함',won(sum(b,'total')+price),'별도 예산 제외']])+
    panel('<div class="bar"><div><h3>예식 식대</h3><small>'+esc(p.company)+' · 인당 '+won(p.quote)+' − 할인 '+won(p.discount)+'</small></div>'+btn('인원·단가 수정','id',meal.id,'ghost')+'</div>')+
-   head('항목별 내역','항목을 눌러 계약과 결제 내역을 수정하세요.')+filters(choose('filter','전체 분류',distinct('category'),filter)+choose('status','전체 금액',['잔금 있음','최종금액 미입력'],status))+panel(result)+head('별도 관리','위 합계에 포함되지 않아요.',add('other'))+panel(all('other').map(r=>'<div class="item"><div>'+esc(nameOf(r))+'<small>'+esc(r.payload.memo)+'</small></div>'+btn(won(r.payload.total)+' · 수정','id',r.id)+'</div>').join(''))
+   budgetChart(b)+head('항목별 내역','항목을 눌러 계약과 결제 내역을 수정하세요.')+filters(choose('filter','전체 분류',distinct('category'),filter)+choose('status','전체 금액',['잔금 있음','최종금액 미입력'],status))+panel(result)+head('별도 관리','위 합계에 포함되지 않아요.',add('other'))+panel(all('other').map(r=>'<div class="item"><div>'+esc(nameOf(r))+'<small>'+esc(r.payload.memo)+'</small></div>'+btn(won(r.payload.total)+' · 수정','id',r.id)+'</div>').join(''))
  }
  if(tab==='guest'||tab==='gift'){
   const guest=tab==='guest',by=s=>list.filter(r=>r.payload.side===s)
-  return head(guest?'하객 명단':'축의금',guest?'이름이 같은 행도 시트 순서대로 유지했어요. 빈 인원은 합계에서 제외합니다.':'받은 금액과 감사 인사 여부를 기록하세요.',add(tab))+
+  return head(guest?'하객 명단':'축의금',guest?'참석 상태를 눌러 변경하세요. 미입력 인원은 합계에서 제외해요.':'받은 금액과 감사 인사 여부를 기록하세요.',add(tab))+
    metrics([...side.map(s=>[s+'측',guest?sum(by(s),'count')+'명':won(sum(by(s),'amount')),by(s).length+'건']),['전체',guest?sum(list,'count')+'명':won(sum(list,'amount')),list.length+'건'],guest?['인원 미입력',list.filter(r=>r.payload.count==null).length+'건','0명과 구분해요.']:['감사 인사',list.filter(r=>r.payload.thanks).length+'건','전달 완료']])+
    filters(choose('filter','양가 전체',side,filter)+choose('group','모든 관계',distinct('group'),group)+(guest?choose('status','전체 상태',[...states,'인원 미입력'],status):''))+panel(result)
  }
@@ -124,15 +110,7 @@ function page(){
  '<div class="scroll panel"><table class="compare"><tbody><tr><th>업체</th>'+providers.map(r=>'<td>'+btn(nameOf(r)+' ✎','id',r.id)+'</td>').join('')+'</tr>'+
  schemas.vendor.split(' ').slice(1).map(f=>{const [k,label]=f.split(':');return '<tr><th>'+label+'</th>'+providers.map(r=>'<td>'+esc(r.payload[k]||'—')+'</td>').join('')+'</tr>'}).join('')+'</tbody></table></div>'
 }
-function render(){
- if(!user||!items.length)return
- tools.innerHTML='<small id="sync">'+(connected?'실시간 연결':'동기화 확인 중')+'</small>'+btn('로그아웃','logout','')
- const wasOpen=$('#finished')?.open
- main.innerHTML='<nav class="tabs">'+Object.entries(nav).map(([k,v])=>'<a class="'+(k===tab?'active':'')+'" href="#'+k+'">'+v+'</a>').join('')+'</nav>'+page()
- if(wasOpen&&$('#finished'))$('#finished').open=true
- const active=$('.active');active.parentElement.scrollLeft=Math.max(0,active.offsetLeft-active.parentElement.offsetLeft-100)
-}
-function navigate(){let k=location.hash.slice(1);tab=Object.hasOwn(nav,k)?k:'home';search=filter=status=group='';render();window.scrollTo(0,0)}
+
 function formField(f,p){
  let [k,label,t]=f.split(':'),v=p[k]??''
  if(k==='date'&&p.offset!=null)v=dateOf(p)
@@ -144,9 +122,23 @@ function formField(f,p){
  return '<label class="'+(t==='m'?'wide':'')+'">'+label+input+'</label>'
 }
 function editor(kind,r){
- const p=r?.payload||{},schema=p.meal?'name:항목 company:업체 quantity:기준인원:n quote:인당견적:n discount:인당할인:n memo:메모:m':schemas[kind]
+ const p=r?.payload||((kind==='meeting'||kind==='task')&&selected?{date:selected}:{}),schema=p.meal?'name:항목 company:업체 quantity:기준인원:n quote:인당견적:n discount:인당할인:n memo:메모:m':schemas[kind]
  const fields=schema.split(' ')
  modal.innerHTML='<form><div class="bar"><h2>'+typeName[kind]+(r?' 수정':' 추가')+'</h2><button type="button" data-close>닫기</button></div><div class="fields">'+fields.map(f=>formField(f,p)).join('')+'</div><output></output><div class="bar foot">'+(r&&!p.meal&&kind!=='settings'?'<button type="button" class="danger" id="archive">휴지통으로</button>':'<span></span>')+'<button class="solid">저장</button></div></form>'
+ if(kind==='guest')modal.querySelector('[name=name]').required=false
+ if(kind==='budget'&&!p.meal){
+ const calc=document.createElement('div');calc.className='calc wide';const grid=modal.querySelector('.fields')
+ grid.querySelector('[name=total]').closest('label').after(calc)
+ function update(){
+ const money=k=>grid.querySelector('[name='+k+']').value
+ const amount=money('quote')-money('discount')
+ calc.textContent='견적 − 할인  '+(money('quote')?won(amount):'—')
+ if(money('quote')&&amount>=0&&money('total')===''){
+ const b=document.createElement('button');b.type='button';b.textContent='최종 금액에 적용'
+ b.onclick=()=>{grid.querySelector('[name=total]').value=amount;update()};calc.append(b)
+ }}
+ grid.addEventListener('input',update);update()
+ }
  if(kind==='meeting'){modal.querySelector('[name=date]').required=true;modal.querySelector('[name=name]').placeholder='예: 대학 동기 모임'}
  modal.showModal()
  if($('#archive'))$('#archive').onclick=()=>save(r,kind,p,true)
@@ -162,6 +154,7 @@ function editor(kind,r){
   if(p.meal&&(next.quote==null||next.discount>next.quote)){$('output').textContent='단가와 할인액을 확인해 주세요.';return}
   if(p.offset!=null&&next.date!==dateOf(p)){delete next.offset;delete next.source}
   if(kind==='guest'&&next.status==='불참')next.count=0
+  if(kind==='guest'&&next.status==='확정'&&!next.count){$('output').textContent='참석 인원을 입력해 주세요.';return}
   save(r,kind,next,false)
  }
 }
@@ -174,10 +167,10 @@ async function save(r,kind,payload,archived){
  const {data,error}=await (r?q.update({payload,archived}).eq('id',r.id).eq('revision',r.revision):q.insert({id:crypto.randomUUID(),kind,payload})).select().maybeSingle()
  if(error)throw error
  if(!data){modal.close();await refresh();toast('다른 기기에서 먼저 수정했어요. 최신 내용을 다시 확인해 주세요.');return}
- items=items.filter(x=>x.id!==data.id).concat(data)
+ fetchId++;items=items.filter(x=>x.id!==data.id).concat(data)
  if(modal.open)modal.close()
  render();toast(archived?'휴지통으로 옮겼어요.':kind==='meeting'&&payload.done?'완료한 청모로 옮겼어요.':'저장했어요.')
- }catch(e){const msg='저장하지 못했어요. 연결 상태와 로그인 정보를 확인해 주세요.';if(modal.open)$('output').textContent=msg;else toast(msg)}
+ }catch(e){const msg='저장하지 못했어요. 연결 상태와 로그인 정보를 확인해 주세요.';if(modal.open&&$('output'))$('output').textContent=msg;else{if(modal.open)modal.close();toast(msg)}}
  finally{saving=false}
 }
 async function refresh(){
@@ -190,17 +183,9 @@ async function refresh(){
  }
  if(!user||fid!==fetchId)return
  if(!rows.some(r=>r.kind==='settings'))throw Error()
- items=rows;render()
+ if(items.length&&items.length===rows.length&&rows.every((r,i)=>items[i].id===r.id&&items[i].revision===r.revision))return;items=rows;render()
 }
-function landing(message=''){
- tools.innerHTML=btn('로그인','login','','solid')
- main.innerHTML='<div class="hero"><small>OUR WEDDING</small><h1>우리의 결혼 준비</h1><p>둘이 함께 만드는 결혼 준비 노트</p>'+btn('둘만의 플래너 열기 →','login','')+'</div>'+
- head('결혼 준비 목록','개인 일정과 명단, 결제 내역은 두 사람만 확인할 수 있어요.')+
- '<div class="cols">'+panel('<h3>예식 준비</h3>'+['준비 일정과 체크리스트','웨딩 촬영 소품과 스냅 비교','예산과 잔금'].map(x=>'<div class="bar item">'+x+btn('열기 →','login',x==='청모 일정'?'meeting':'')+'</div>').join(''))+
- panel('<h3>하객 관리</h3>'+['양가 하객과 참석 인원','청모 일정','청첩장 전달 현황','축의금과 감사 인사'].map(x=>'<div class="bar item">'+x+btn('열기 →','login',x==='청모 일정'?'meeting':'')+'</div>').join(''))+'</div><p class="note">여행 플래너와 같은 계정으로 로그인하세요. <a href="../travel-planner/">여행 플래너 ↗</a></p>'
- main.insertAdjacentHTML('beforeend',head('예식 전 체크리스트','추천 일정은 로그인 후 두 분의 예식일에 맞춰 볼 수 있어요.')+panel([['120일 전','양가 하객 명단 정리'],['90일 전','청첩장 문구와 인쇄 수량 확인'],['60일 전','참석 여부 확인'],['45일 전','사회자와 본식 순서 조율'],['30일 전','업체 잔금과 결제일 확인'],['14일 전','보증인원 확정 기한 확인'],['7일 전','의상·부케·반지와 당일 동선 확인'],['전날','준비물 최종 점검']].map(([date,t])=>'<div class="item">'+pill(date)+'<div>'+t+'</div>'+btn('편집','login','')+'</div>').join('')))
- if(message)toast(message)
-}
+
 function login(){
  modal.innerHTML='<form><div class="bar"><h2>둘만의 플래너</h2><button data-close type="button">닫기</button></div><p>여행 플래너에 등록한 계정으로 로그인하세요.</p><div class="fields"><label class="wide">이메일<input name="email" autocomplete="username" type="email" required></label><label class="wide">비밀번호<input name="password" type="password" autocomplete="current-password" required></label></div><output></output><button class="solid">로그인</button></form>'
  modal.showModal()
@@ -239,21 +224,22 @@ db.auth.onAuthStateChange((event,session)=>{
 document.addEventListener('click',async e=>{
  const el=e.target.closest('button,[data-id]');if(!el)return
  const a=el.dataset
+ if(viewClick(a,el))return
  if('close'in a){modal.close();return}
- if('login'in a){if(a.login)location.hash=a.login;login();return}
+ if('login'in a){if(a.login)history.replaceState(null,'','#'+a.login);login();return}
  if('logout'in a){await db.auth.signOut({scope:'local'});location.replace('./');return}
  if(!user)return
  if(a.add){editor(a.add);return}
  const r=items.find(x=>x.id===(a.id||a.check||a.restore))
  if(!r)return
- if(a.id)editor(r.kind,r)
+ if(a.id){if(modal.open)modal.close();editor(r.kind,r)}
  if(a.check)await save(r,r.kind,{...r.payload,done:!r.payload.done},false)
  if(a.restore)await save(r,r.kind,r.payload,false)
 })
-main.addEventListener('input',e=>{if(e.target.id==='query'){search=e.target.value;$('#results').innerHTML=content()}})
+main.addEventListener('input',e=>{if(e.target.id==='query'){search=e.target.value;limit=50;$('#results').innerHTML=content()}})
 main.addEventListener('change',e=>{
  const k=e.target.dataset.filter
- if(!k)return
+ if(!k)return;limit=50
  if(k==='filter')filter=e.target.value
  if(k==='status')status=e.target.value
  if(k==='group')group=e.target.value
