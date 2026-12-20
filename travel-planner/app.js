@@ -9,7 +9,7 @@ function theme(dark){
  document.documentElement.classList.toggle('dark',dark)
  $('#theme').innerHTML=icon(dark?'Sun':'Moon')
 }
-$('header').innerHTML='<div><strong><i>'+icon('Plane')+'</i>Travel Planner</strong><button id="theme" aria-label="화면 테마 전환"></button></div>'
+$('header').innerHTML='<div><strong><i>'+icon('Plane')+'</i>Travel Planner</strong><a class="pair-login" href="together.html">둘만의 여행</a><button id="theme" aria-label="화면 테마 전환"></button></div>'
 const themeKey='westbound:theme:'+new URL('.',location.href).pathname
 function syncTheme(){let t=localStorage.getItem(themeKey)||'system';theme(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches))}
 syncTheme()
@@ -17,12 +17,12 @@ window.addEventListener('pageshow',syncTheme)
 $('#theme').onclick=()=>{let d=!document.documentElement.classList.contains('dark');theme(d);localStorage.setItem(themeKey,d?'dark':'light')}
 function render(){
  let today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())
- $('main').innerHTML='<section><h1>내 여행 <span>'+ (list.length+1)+'</span></h1><button class="primary" id="new">'+icon('Plus')+'새 여행</button></section><div class="cards">'+[seed,...list].map((t,i)=>{
+ $('main').innerHTML='<section><h1>공개 일정 <span>'+ (list.length+1)+'</span></h1><button class="primary" id="new">'+icon('Plus')+'새 여행</button></section><div class="cards">'+[seed,...list].map((t,i)=>{
  let delta=days(today,t.start),count=days(t.start,t.end)
  let badge=delta>0?'D−'+delta:days(today,t.end)<0?'여행 완료':delta===0?'D-DAY':'여행 중'
  const link=i?'trip.html#plan='+encodeURIComponent(t.id):'trip.html'
  return '<article><a href="'+link+'"><div class="cover" style="background-image:url('+ (Object.hasOwn(covers,t.cover)?t.cover:'ocean')+'.webp)"><div class="badge">'+badge+'</div><div class="title"><small>'+(!i?'FRANCE & UNITED KINGDOM':'TRIP '+String(i+1).padStart(2,'0'))+'</small><h2>'+esc(t.name)+'</h2><div class="route">'+icon('MapPin')+esc(t.route)+'</div></div></div><footer>'+icon('CalendarDays')+'<span>'+esc(t.start.replaceAll('-','.'))+' – '+esc(t.end.replaceAll('-','.'))+'</span><em>'+(count?count+'박 '+(count+1)+'일':'당일')+'</em><b>'+icon('ArrowRight')+'</b></footer></a>'+(i?'<button class="edit" aria-label="여행 정보 수정" data-idx="'+(i-1)+'">'+icon('Pencil')+'</button>':'')+'</article>'
- }).join('')+'</div><p>'+icon('NotebookPen')+'추가한 여행과 수정 내용은 이 브라우저에만 저장돼요.</p>'
+ }).join('')+'</div><p>'+icon('NotebookPen')+'여기서 수정한 내용은 이 브라우저에만 저장돼요. 함께 편집하려면 둘만의 여행으로 들어가세요.</p>'
  $('#new').onclick=()=>form()
  document.querySelectorAll('.edit').forEach(b=>b.onclick=()=>form(+b.dataset.idx))
 }
