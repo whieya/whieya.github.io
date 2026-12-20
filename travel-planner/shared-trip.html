@@ -1696,7 +1696,7 @@ input:disabled,select:disabled{opacity:.7}
 
 
 </style>
-<style>html[data-header-art] .hero-top{min-height:185px!important;background-position:center 52%!important}html[data-header-art] .hero-top .title{letter-spacing:-.04em} .hero-top .trip-list-link{color:white} @media(max-width:600px){html[data-header-art] .hero-top{min-height:156px!important;background-position:58% center!important}}</style></head>
+<style>html[data-header-art] .hero-top{min-height:185px!important;background-position:center 52%!important}html[data-header-art] .hero-top .title{letter-spacing:-.04em} .hero-top .trip-list-link{color:white} @media(max-width:600px){html[data-header-art] .hero-top{min-height:156px!important;background-position:58% center!important}}</style><link class="route-asset" rel="stylesheet" href="routes.css"></head>
 <body class="viewing hydrating">
 <header><div class="hero-shell"><div class="theme-toolbar"><div class="theme-choice"><button id="themeToggle" aria-label="테마" type="button" aria-expanded="false" aria-controls="themeMenu" aria-describedby="themeStorageStatus"><span class="button-icon" aria-hidden="true"><svg viewBox="0 0 24 24"></svg></span><span class="theme-label">테마</span></button><div id="themeMenu" hidden><fieldset><legend>화면 테마</legend><label><input type="radio" name="themePreference" value="light"><span>밝게</span></label><label><input type="radio" name="themePreference" value="dark"><span>어둡게</span></label><label><input type="radio" name="themePreference" value="system"><span>기기 설정</span></label></fieldset></div></div><p id="themeStorageStatus" role="status" hidden></p></div><div class="hero-top">
 <a class="trip-list-link" href="./together.html"><span aria-hidden="true">←</span> 여행 목록</a>
@@ -2435,7 +2435,7 @@ const {createLedgerCurrencies,currencyMetadata,assertCurrencyPair,currencyLabel,
   const DELETED_CATEGORY_ID = 'deleted';
   const REQUIRED_CATEGORY_IDS = new Set(['misc',DELETED_CATEGORY_ID]);
   const IMPORT_ALLOWED_MONEY_IDS = new Set(['expenseDate','expenseCategory','expenseName','expenseKrw','expenseUsd','expenseKrwHint','expenseUsdHint','addExpense','exchangeRate','exchangeRateUpdated','totalKrw','totalBaseOnly','totalUsd','totalQuoteBase','categorySummary','addCategoryBtn','categoryManagerList','expenseCsvExport','expenses']);
-  const TRANSIENT_MARKUP_SELECTOR = '.schedule-media-tools,.schedule-more,.photo-actions,.row-actions,.photo-delete,.schedule-map-delete,.row-delete,.check-delete,.check-actions,.check-feedback,.warning-delete,.note-delete,.tour-costs-actions,.reference-link-actions,.prep-progress,.check-group-label,.schedule-kind-badge,.day-add-row-btn,.expense-repeat-row';
+  const TRANSIENT_MARKUP_SELECTOR = '.route-view,.rv-dialog,.route-asset,.schedule-media-tools,.schedule-more,.photo-actions,.row-actions,.photo-delete,.schedule-map-delete,.row-delete,.check-delete,.check-actions,.check-feedback,.warning-delete,.note-delete,.tour-costs-actions,.reference-link-actions,.prep-progress,.check-group-label,.schedule-kind-badge,.day-add-row-btn,.expense-repeat-row';
   const ICON_CANDIDATES = ['✈️','🏨','🍽️','☕','🚗','🚕','⛽','🅿️','🎟️','🎭','🏞️','🛍️','💆','🍸','🎁','💊','📱','💵','📦','🗑️'];
   const DEFAULT_CATEGORIES = (CONFIG.ledger?.categories||[]).map(item=>({...item}));
   const ICONS = {
@@ -7819,5 +7819,5 @@ initializeTimetable();initializeDialogAccessibility();selectInitialTab();decorat
 
 }
 if(document.documentElement.dataset.offline==='true'){runPlanner()}else{window.readyForTrip.then(ok=>{if(ok)runPlanner()}).catch(fail)}
-</script></body>
+</script><script class="route-asset" src="routes.js"></script></body>
 </html>
