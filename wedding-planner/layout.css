@@ -248,3 +248,8 @@ label{color:var(--ink)}
 .meetGrid .dayNote{color:var(--green);background:var(--soft);border-radius:5px}
 .prepLabel{margin-top:16px}.meetLayout .meeting strong{overflow-wrap:anywhere}
 @media(max-width:400px){.agendaFilters button{font-size:12px;padding:7px}.meetGrid .meetTag small{font-size:10px}}
+
+.meetTag time{display:block;font-size:11px;font-weight:700;letter-spacing:-.04em;line-height:1.5;color:var(--ink)}
+.meetTag+.meetTag{border-top:1px solid var(--line);padding-top:3px}
+.ceremony>span{color:var(--rose);font-size:20px;padding:3px}
+@media(max-width:370px){.meetTag time{font-size:10px}}

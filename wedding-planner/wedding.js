@@ -6,7 +6,7 @@ const won=n=>n==null?'—':'₩'+Number(n).toLocaleString('ko-KR')
 const sum=(a,k)=>a.reduce((s,r)=>s+Number(r.payload[k]||0),0)
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())
 let items=[],tab='home',user=null,connected=false,search='',filter='',status='',group='',timer,channel,fetchId=0
-const all=kind=>items.filter(r=>r.kind===kind&&!r.archived).sort((a,b)=>(a.payload.seq??9999)-(b.payload.seq??9999)||a.created_at.localeCompare(b.created_at))
+const all=kind=>items.filter(r=>r.kind===kind&&!r.archived).sort((a,b)=>(a.payload.seq??9999)-(b.payload.seq??9999)||(a.created_at||'').localeCompare(b.created_at||''))
 const nameOf=r=>r.payload.name||r.payload.affiliation||'이름 미입력'
 const settings=()=>all('settings')[0].payload
 const nav={home:'한눈에',task:'준비 일정',budget:'예산',guest:'하객',meeting:'캘린더',gift:'축의금',photo:'웨딩 촬영',archive:'휴지통'}
@@ -63,14 +63,23 @@ function content(){
  }
  return ''
 }
+function byTime(a,b){
+ const stamp=r=>r.payload.date+'T'+(r.payload.time||'24:00')
+ return stamp(a).localeCompare(stamp(b))
+}
 function meetings(done=false){
- const stamp=r=>r.payload.date+'T'+(r.payload.time||'23:59')
- return all('meeting').filter(r=>!!r.payload.done===done).sort((a,b)=>stamp(a).localeCompare(stamp(b))*(done?-1:1))
+ const rows=all('meeting'),info=all('settings')[0]
+ if(info?.payload.date){
+  const {date,time,name}=info.payload
+  rows.push({...info,payload:{date,time,name:'우리 결혼식',place:name,host:'함께',category:'본식',done:date<today()}})
+ }
+ return rows.filter(r=>!!r.payload.done===done).sort((a,b)=>byTime(a,b)*(done?-1:1))
 }
 function meetupList(rows){
  return rows.map(r=>{
  const p=r.payload,dt=new Date(p.date+'T12:00:00+09:00')
  const date=dt.toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'short'})
+ if(r.kind==='settings')return '<div class="item ceremony"><span aria-hidden="true">♥</span><div><strong>'+hostBadge('함께')+' 우리 결혼식</strong><div>'+esc(date+' '+(p.time||''))+'</div><small>'+esc(p.place)+'</small></div>'+btn('수정','id',r.id)+'</div>'
  const mark=p.date===today()?'오늘':p.date<today()?'지난 일정':''
  const detail=[p.people,p.place,p.memo].filter(Boolean).map(esc).join(' · ')
  return '<div class="item meeting"><button type="button" class="check '+(p.done?'done':'')+'" data-check="'+r.id+'" aria-label="'+esc(p.name)+(p.done?' 완료 취소':' 완료')+'" aria-pressed="'+p.done+'">'+(p.done?'✓':'')+'</button><div><strong>'+hostBadge(p.host)+' '+pill(p.category||'청모')+' '+esc(p.name)+'</strong><div>'+esc(date+' '+(p.time||''))+' '+(!p.done&&mark?pill(mark,'warm'):'')+'</div><small>'+detail+'</small></div>'+btn('수정','id',r.id)+'</div>'
@@ -85,12 +94,12 @@ function meetupPanel(){
  const match=r=>!filter||(filter==='청모'?(r.payload.category||'청모')==='청모':filter==='기타 일정'&&r.payload.category&&r.payload.category!=='청모')
  const next=meetings().filter(match),done=meetings(true).filter(match)
  const prep=(!filter||filter==='준비')?tasks().filter(r=>dateOf(r.payload)):[]
- const wedding=(!filter||filter==='기타 일정')?settings():null
+ const ordered=[...next,...done].sort(byTime)
  const tabs='<div class="segments agendaFilters">'+['','청모','기타 일정','준비'].map(f=>'<button data-agenda="'+f+'" class="'+(filter===f?'on':'')+'" aria-pressed="'+(filter===f)+'">'+(f||'전체')+'</button>').join('')+'</div>'
  if(!month)month=today().slice(0,7)
  const [year,m]=month.split('-').map(Number),off=new Date(Date.UTC(year,m-1,1)).getUTCDay()
  const groups=new Map()
- for(const r of [...next,...done]){
+ for(const r of ordered){
   const ds=r.payload.date
   if(!groups.has(ds))groups.set(ds,[])
   groups.get(ds).push(r.payload)
@@ -101,16 +110,15 @@ function meetupPanel(){
   const ds=month+'-'+String(i).padStart(2,'0'),rows=groups.get(ds)||[]
   const labels=rows.map(p=>(p.category||'청모')+' '+(p.host||'미정')+' '+(p.time||'')+' '+p.name).join(', ')
   grid+='<button data-pick="'+ds+'" aria-label="'+esc(ds+' '+labels)+'" aria-pressed="'+(selected===ds)+'" class="'+(ds===today()?'now':'')+'"><b>'+i+'</b>'+
-   (ds===wedding?.date?'<span class="dayNote">♥ 본식</span>':'')+(taskDates.has(ds)?'<span class="dayNote">준비</span>':'')+
-   rows.map(p=>'<span class="meetTag '+(p.done?'was':'')+'">'+hostBadge(p.host)+'<small>'+esc(p.category||'청모')+'</small><em>'+esc([p.time,p.name].filter(Boolean).join(' '))+'</em></span>').join('')+'</button>'
+   (taskDates.has(ds)?'<span class="dayNote">준비</span>':'')+
+   (rows.length>1?'<span class="dayNote">'+rows.length+'건</span>':'')+rows.map(p=>'<span class="meetTag '+(p.done?'was':'')+'">'+(p.time?'<time>'+esc(p.time)+'</time>':'')+hostBadge(p.host)+'<small>'+esc(p.category||'청모')+'</small><em>'+esc(p.name)+'</em></span>').join('')+'</button>'
  }
- const cards=selected?[...next,...done].filter(r=>r.payload.date===selected):next
+ const cards=selected?ordered.filter(r=>r.payload.date===selected):next
  const cal=panel('<div class="bar calTop">'+action('ChevronLeft','이전 달','shift','-1','mini')+'<h3>'+year+'년 '+m+'월</h3>'+action('ChevronRight','다음 달','shift','1','mini')+'</div><div class="meetGrid">'+grid+'</div>')
  const planned=prep.filter(r=>selected?dateOf(r.payload)===selected:dateOf(r.payload).startsWith(month))
- const ceremony=wedding&&(selected?wedding.date===selected:wedding.date.startsWith(month))?'<div class="note">♥ 본식 · '+dateKR(wedding.date)+' '+esc(wedding.time)+' · '+esc(wedding.name)+'</div>':''
- const extra=ceremony+(planned.length?'<h3 class="prepLabel">준비 일정</h3>'+checklist(planned):'')
- const list=panel('<div class="bar sect"><h3>'+(selected?dateKR(selected):(filter==='준비'?m+'월 준비':'예정된 일정'))+' '+pill(cards.length+planned.length+(ceremony?1:0)+'건')+'</h3>'+(selected?'<button data-clear-day>전체 보기</button>':'')+'</div>'+(meetupList(cards)+extra||empty(selected?'이날은 일정이 없어요.':'예정된 일정이 없어요.'))+(selected?add(filter==='준비'?'task':'meeting'):''))
- const finished=panel('<details id="finished"><summary>완료한 일정 · '+done.length+'건</summary>'+(meetupList(done)||empty('완료한 일정가 여기에 모여요.'))+'</details>')
+ const extra=(planned.length?'<h3 class="prepLabel">준비 일정</h3>'+checklist(planned):'')
+ const list=panel('<div class="bar sect"><h3>'+(selected?dateKR(selected):(filter==='준비'?m+'월 준비':'예정된 일정'))+' '+pill(cards.length+planned.length+'건')+'</h3>'+(selected?'<button data-clear-day>전체 보기</button>':'')+'</div>'+(meetupList(cards)+extra||empty(selected?'이날은 일정이 없어요.':'예정된 일정이 없어요.'))+(selected?add(filter==='준비'?'task':'meeting'):''))
+ const finished=panel('<details id="finished"><summary>완료한 일정 · '+done.length+'건</summary>'+(meetupList(done)||empty('완료한 일정이 여기에 모여요.'))+'</details>')
  return head('결혼 캘린더','날짜를 눌러 일정을 확인하거나 추가하세요.',add(filter==='준비'?'task':'meeting'))+tabs+'<div class="meetLayout">'+cal+'<div>'+list+(selected||filter==='준비'?'':finished)+'</div></div>'
 
 }
@@ -207,7 +215,7 @@ async function save(r,kind,payload,archived){
  fetchId++;items=items.filter(x=>x.id!==data.id).concat(data)
  if(kind==='meeting'&&tab==='meeting'&&!archived&&(!r||r.payload.category!==payload.category))filter=''
  if(modal.open)modal.close()
- render();toast(archived?'휴지통으로 옮겼어요.':kind==='meeting'&&payload.done?'완료한 일정로 옮겼어요.':'저장했어요.')
+ render();toast(archived?'휴지통으로 옮겼어요.':kind==='meeting'&&payload.done?'완료한 일정으로 옮겼어요.':'저장했어요.')
  }catch(e){const msg='저장하지 못했어요. 연결 상태와 로그인 정보를 확인해 주세요.';if(modal.open&&$('output'))$('output').textContent=msg;else{if(modal.open)modal.close();toast(msg)}}
  finally{saving=false}
 }
