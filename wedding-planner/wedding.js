@@ -9,10 +9,11 @@ let items=[],tab='home',user=null,connected=false,search='',filter='',status='',
 const all=kind=>items.filter(r=>r.kind===kind&&!r.archived).sort((a,b)=>(a.payload.seq??9999)-(b.payload.seq??9999)||a.created_at.localeCompare(b.created_at))
 const nameOf=r=>r.payload.name||r.payload.affiliation||'이름 미입력'
 const settings=()=>all('settings')[0].payload
-const nav={home:'한눈에',task:'준비 일정',budget:'예산',guest:'하객',gift:'축의금',photo:'웨딩 촬영',archive:'휴지통'}
-const typeName={settings:'예식 정보',task:'준비 일정',guest:'하객',gift:'축의금',prop:'촬영 소품',vendor:'촬영 업체',budget:'예산 항목',other:'별도 예산'}
+const nav={home:'한눈에',task:'준비 일정',budget:'예산',guest:'하객',meeting:'청모',gift:'축의금',photo:'웨딩 촬영',archive:'휴지통'}
+const typeName={settings:'예식 정보',task:'준비 일정',guest:'하객',meeting:'청모',gift:'축의금',prop:'촬영 소품',vendor:'촬영 업체',budget:'예산 항목',other:'별도 예산'}
 const side=['신랑','신부'],states=['미정','확정','불참']
 const schemas={
+ meeting:'name:모임명 date:날짜:d time:시간:t place:장소 people:참석자 memo:메모:m done:모임완료:c',
  settings:'name:예식장 date:예식일:d time:예식시각:t memo:메모:m',
  task:'name:할일 category:분류 date:예정일:d owner:담당 memo:메모:m done:완료:c',
  guest:'side:구분:s group:관계 name:이름 affiliation:소속 count:예상인원:h status:참석여부:s invitation:청첩장:s memo:메모:m',
@@ -48,7 +49,7 @@ function overview(){
  return '<div class="hero"><small>OUR WEDDING</small><h1 class="count">'+(diff===0?'D-DAY':diff>0?'D−'+diff:'D+'+(-diff))+'</h1><p>'+esc(date)+'</p><div class="row">'+esc(s.name)+btn('예식 정보','id',all('settings')[0].id)+'</div></div>'+
  metrics([['준비 진행',n+' / '+ts.length,'완료한 항목'],['예상 하객',sum(g,'count')+'명','인원 미입력 '+g.filter(r=>r.payload.count==null).length+'건'],['식대 제외 예산',won(sum(b,'total')),'최종금액 입력분'],['남은 잔금',won(sum(b,'balance')),'잔금 입력분']])+
  '<div class="cols">'+panel(head('다가오는 준비 일정','추천 날짜는 예식일 기준으로 계산해요.','<a class="button" href="#task">전체 보기 →</a>')+checklist(ts.filter(r=>!r.payload.done).slice(0,5)))+
- '<div>'+panel(head('남은 결제','잔금이 큰 항목부터 표시해요.','<a href="#budget">예산 →</a>')+b.filter(r=>r.payload.balance>0).sort((a,b)=>b.payload.balance-a.payload.balance).slice(0,4).map(r=>'<div class="item"><div>'+esc(nameOf(r))+'</div>'+btn(won(r.payload.balance),'id',r.id)+'</div>').join(''))+
+ '<div>'+nextMeetup()+panel(head('남은 결제','잔금이 큰 항목부터 표시해요.','<a href="#budget">예산 →</a>')+b.filter(r=>r.payload.balance>0).sort((a,b)=>b.payload.balance-a.payload.balance).slice(0,4).map(r=>'<div class="item"><div>'+esc(nameOf(r))+'</div>'+btn(won(r.payload.balance),'id',r.id)+'</div>').join(''))+
  panel('<h3>바로 가기</h3><div class="actions"><a class="button" href="../travel-planner/">여행 플래너 ↗</a><a class="button" target="_blank" rel="noreferrer" href="https://docs.google.com/spreadsheets/d/'+encodeURIComponent(s.sheet)+'/edit">원본 시트 ↗</a></div><small>이후 변경사항은 두 사람의 플래너에만 저장됩니다.</small>')+'</div></div>'
 }
 function choose(key,label,opts,value){return '<select aria-label="'+label+'" data-filter="'+key+'"><option value="">'+label+'</option>'+opts.map(x=>'<option '+(x===value?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'}
@@ -71,8 +72,32 @@ function content(){
  }
  return ''
 }
+function meetings(done=false){
+ const stamp=r=>r.payload.date+'T'+(r.payload.time||'23:59')
+ return all('meeting').filter(r=>!!r.payload.done===done).sort((a,b)=>stamp(a).localeCompare(stamp(b))*(done?-1:1))
+}
+function meetupList(rows){
+ return rows.map(r=>{
+ const p=r.payload,dt=new Date(p.date+'T12:00:00+09:00')
+ const date=dt.toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'short'})
+ const mark=p.date===today()?'오늘':p.date<today()?'지난 일정':''
+ const detail=[p.people,p.place,p.memo].filter(Boolean).map(esc).join(' · ')
+ return '<div class="item meeting"><button type="button" class="check '+(p.done?'done':'')+'" data-check="'+r.id+'" aria-label="'+esc(p.name)+(p.done?' 완료 취소':' 완료')+'" aria-pressed="'+p.done+'">'+(p.done?'✓':'')+'</button><div><strong>'+esc(p.name)+'</strong><div>'+esc(date+' '+(p.time||''))+' '+(!p.done&&mark?pill(mark,'warm'):'')+'</div><small>'+detail+'</small></div>'+btn('수정','id',r.id)+'</div>'
+ }).join('')
+}
+function meetupPanel(){
+ const next=meetings(),done=meetings(true)
+ return head('청모 일정','모임을 마치면 왼쪽 원을 눌러 완료하세요.',btn('＋ 청모 추가','add','meeting','solid'))+
+ panel('<div class="bar"><h3>예정된 청모</h3>'+pill(next.length+'건')+'</div>'+(meetupList(next)||empty('예정된 청모가 없어요. 날짜가 정해지면 추가해 주세요.')))+
+ panel('<details id="finished"><summary>완료한 청모 · '+done.length+'건</summary>'+ (meetupList(done)||empty('완료한 청모가 여기에 모여요.'))+'</details>')
+}
+function nextMeetup(){
+ const first=meetings().filter(r=>r.payload.date>=today()).slice(0,1)
+ return panel('<div class="bar"><h3>다음 청모</h3><a href="#meeting" class="button">청모 일정 →</a></div>'+(meetupList(first)||btn('＋ 청모 추가','add','meeting','ghost')))
+}
 function page(){
  if(tab==='home')return overview()
+ if(tab==='meeting')return meetupPanel()
  if(tab==='archive')return head('휴지통','보관한 항목을 다시 가져올 수 있어요.')+panel(items.filter(r=>r.archived).map(r=>'<div class="item"><div>'+esc(nameOf(r))+' · '+typeName[r.kind]+'</div>'+btn('복원','restore',r.id)+'</div>').join('')||empty('보관한 항목이 없어요.'))
  const list=all(tab),distinct=k=>[...new Set(list.map(r=>r.payload[k]).filter(Boolean))]
  const result='<div id="results">'+content()+'</div>'
@@ -102,7 +127,9 @@ function page(){
 function render(){
  if(!user||!items.length)return
  tools.innerHTML='<small id="sync">'+(connected?'실시간 연결':'동기화 확인 중')+'</small>'+btn('로그아웃','logout','')
+ const wasOpen=$('#finished')?.open
  main.innerHTML='<nav class="tabs">'+Object.entries(nav).map(([k,v])=>'<a class="'+(k===tab?'active':'')+'" href="#'+k+'">'+v+'</a>').join('')+'</nav>'+page()
+ if(wasOpen&&$('#finished'))$('#finished').open=true
  const active=$('.active');active.parentElement.scrollLeft=Math.max(0,active.offsetLeft-active.parentElement.offsetLeft-100)
 }
 function navigate(){let k=location.hash.slice(1);tab=Object.hasOwn(nav,k)?k:'home';search=filter=status=group='';render();window.scrollTo(0,0)}
@@ -120,6 +147,7 @@ function editor(kind,r){
  const p=r?.payload||{},schema=p.meal?'name:항목 company:업체 quantity:기준인원:n quote:인당견적:n discount:인당할인:n memo:메모:m':schemas[kind]
  const fields=schema.split(' ')
  modal.innerHTML='<form><div class="bar"><h2>'+typeName[kind]+(r?' 수정':' 추가')+'</h2><button type="button" data-close>닫기</button></div><div class="fields">'+fields.map(f=>formField(f,p)).join('')+'</div><output></output><div class="bar foot">'+(r&&!p.meal&&kind!=='settings'?'<button type="button" class="danger" id="archive">휴지통으로</button>':'<span></span>')+'<button class="solid">저장</button></div></form>'
+ if(kind==='meeting'){modal.querySelector('[name=date]').required=true;modal.querySelector('[name=name]').placeholder='예: 대학 동기 모임'}
  modal.showModal()
  if($('#archive'))$('#archive').onclick=()=>save(r,kind,p,true)
  modal.querySelector('form').onsubmit=e=>{
@@ -148,7 +176,7 @@ async function save(r,kind,payload,archived){
  if(!data){modal.close();await refresh();toast('다른 기기에서 먼저 수정했어요. 최신 내용을 다시 확인해 주세요.');return}
  items=items.filter(x=>x.id!==data.id).concat(data)
  if(modal.open)modal.close()
- render();toast(archived?'휴지통으로 옮겼어요.':'저장했어요.')
+ render();toast(archived?'휴지통으로 옮겼어요.':kind==='meeting'&&payload.done?'완료한 청모로 옮겼어요.':'저장했어요.')
  }catch(e){const msg='저장하지 못했어요. 연결 상태와 로그인 정보를 확인해 주세요.';if(modal.open)$('output').textContent=msg;else toast(msg)}
  finally{saving=false}
 }
@@ -168,8 +196,8 @@ function landing(message=''){
  tools.innerHTML=btn('로그인','login','','solid')
  main.innerHTML='<div class="hero"><small>OUR WEDDING</small><h1>우리의 결혼 준비</h1><p>둘이 함께 만드는 결혼 준비 노트</p>'+btn('둘만의 플래너 열기 →','login','')+'</div>'+
  head('결혼 준비 목록','개인 일정과 명단, 결제 내역은 두 사람만 확인할 수 있어요.')+
- '<div class="cols">'+panel('<h3>예식 준비</h3>'+['준비 일정과 체크리스트','웨딩 촬영 소품과 스냅 비교','예산과 잔금'].map(x=>'<div class="bar item">'+x+btn('열기 →','login','')+'</div>').join(''))+
- panel('<h3>하객 관리</h3>'+['양가 하객과 참석 인원','청첩장 전달 현황','축의금과 감사 인사'].map(x=>'<div class="bar item">'+x+btn('열기 →','login','')+'</div>').join(''))+'</div><p class="note">여행 플래너와 같은 계정으로 로그인하세요. <a href="../travel-planner/">여행 플래너 ↗</a></p>'
+ '<div class="cols">'+panel('<h3>예식 준비</h3>'+['준비 일정과 체크리스트','웨딩 촬영 소품과 스냅 비교','예산과 잔금'].map(x=>'<div class="bar item">'+x+btn('열기 →','login',x==='청모 일정'?'meeting':'')+'</div>').join(''))+
+ panel('<h3>하객 관리</h3>'+['양가 하객과 참석 인원','청모 일정','청첩장 전달 현황','축의금과 감사 인사'].map(x=>'<div class="bar item">'+x+btn('열기 →','login',x==='청모 일정'?'meeting':'')+'</div>').join(''))+'</div><p class="note">여행 플래너와 같은 계정으로 로그인하세요. <a href="../travel-planner/">여행 플래너 ↗</a></p>'
  main.insertAdjacentHTML('beforeend',head('예식 전 체크리스트','추천 일정은 로그인 후 두 분의 예식일에 맞춰 볼 수 있어요.')+panel([['120일 전','양가 하객 명단 정리'],['90일 전','청첩장 문구와 인쇄 수량 확인'],['60일 전','참석 여부 확인'],['45일 전','사회자와 본식 순서 조율'],['30일 전','업체 잔금과 결제일 확인'],['14일 전','보증인원 확정 기한 확인'],['7일 전','의상·부케·반지와 당일 동선 확인'],['전날','준비물 최종 점검']].map(([date,t])=>'<div class="item">'+pill(date)+'<div>'+t+'</div>'+btn('편집','login','')+'</div>').join('')))
  if(message)toast(message)
 }
@@ -212,7 +240,7 @@ document.addEventListener('click',async e=>{
  const el=e.target.closest('button,[data-id]');if(!el)return
  const a=el.dataset
  if('close'in a){modal.close();return}
- if('login'in a){login();return}
+ if('login'in a){if(a.login)location.hash=a.login;login();return}
  if('logout'in a){await db.auth.signOut({scope:'local'});location.replace('./');return}
  if(!user)return
  if(a.add){editor(a.add);return}
