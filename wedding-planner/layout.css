@@ -243,3 +243,8 @@ label{color:var(--ink)}
 .fields .hosts label:has(:checked){border-color:var(--green);background:var(--soft)}.fields .hosts input{width:15px;height:15px;min-height:0;margin:0;accent-color:var(--green)}
 @media(max-width:1150px){.meetLayout{grid-template-columns:1fr;gap:12px}}
 @media(max-width:600px){.meetGrid{gap:2px}.meetGrid button{min-height:55px;padding:2px 0}.meetTag em{display:none}.meetTag .who{font-size:11px;padding:0 3px}.meetLayout>.panel{padding:12px 8px}.meetGrid b{font-size:12px}}
+.agendaFilters{max-width:100%;flex-wrap:wrap}.agendaFilters button{padding:8px 11px;font-size:13px}
+.meetGrid .meetTag small,.meetGrid .dayNote{display:block;font-size:11px;color:var(--ink);padding:1px 0;line-height:1.35;letter-spacing:-.04em}
+.meetGrid .dayNote{color:var(--green);background:var(--soft);border-radius:5px}
+.prepLabel{margin-top:16px}.meetLayout .meeting strong{overflow-wrap:anywhere}
+@media(max-width:400px){.agendaFilters button{font-size:12px;padding:7px}.meetGrid .meetTag small{font-size:10px}}

@@ -9,11 +9,11 @@ let items=[],tab='home',user=null,connected=false,search='',filter='',status='',
 const all=kind=>items.filter(r=>r.kind===kind&&!r.archived).sort((a,b)=>(a.payload.seq??9999)-(b.payload.seq??9999)||a.created_at.localeCompare(b.created_at))
 const nameOf=r=>r.payload.name||r.payload.affiliation||'이름 미입력'
 const settings=()=>all('settings')[0].payload
-const nav={home:'한눈에',task:'준비 일정',budget:'예산',guest:'하객',meeting:'청모',gift:'축의금',photo:'웨딩 촬영',archive:'휴지통'}
-const typeName={settings:'예식 정보',task:'준비 일정',guest:'하객',meeting:'청모',gift:'축의금',prop:'촬영 소품',vendor:'촬영 업체',budget:'예산 항목',other:'별도 예산'}
+const nav={home:'한눈에',task:'준비 일정',budget:'예산',guest:'하객',meeting:'캘린더',gift:'축의금',photo:'웨딩 촬영',archive:'휴지통'}
+const typeName={settings:'예식 정보',task:'준비 일정',guest:'하객',meeting:'결혼 일정',gift:'축의금',prop:'촬영 소품',vendor:'촬영 업체',budget:'예산 항목',other:'별도 예산'}
 const side=['신랑','신부'],states=['미정','확정','불참']
 const schemas={
- meeting:'host:누구의청모 name:모임명 date:날짜:d time:시간:t place:장소 people:참석자 memo:메모:m done:모임완료:c',
+ meeting:'host:참석 category:일정종류:s name:일정명 date:날짜:d time:시간:t place:장소 people:참석자 memo:메모:m done:완료:c',
  settings:'name:예식장 date:예식일:d time:예식시각:t memo:메모:m',
  task:'name:할일 category:분류 date:예정일:d owner:담당 memo:메모:m done:완료:c',
  guest:'side:구분:s group:관계 name:이름 affiliation:소속 count:예상인원:h status:참석여부:s invitation:청첩장:s memo:메모:m',
@@ -23,7 +23,7 @@ const schemas={
  other:'name:항목 total:예상금액:n memo:메모:m',
  budget:'category:분류 name:세부항목 company:업체명 payer:결제자 quote:견적금액:n discount:할인·차감:n total:최종금액:n deposit:계약금:n depositDate:계약금결제일 depositMethod:계약금결제방식 interim:중도금:n interimDate:중도금결제일 interimMethod:중도금결제방식 balance:잔금:n balanceDate:잔금결제일 balanceMethod:잔금결제방식 memo:메모:m'
 }
-const choices={side,status:states,invitation:['미정','종이','모바일','둘 다','전달 완료']}
+const choices={category:['청모','촬영','드레스','예복','상담','시식','예식','신혼여행','기타'],side,status:states,invitation:['미정','종이','모바일','둘 다','전달 완료']}
 function toast(s){clearTimeout(timer);$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').textContent='',3500)}
 const btn=(text,key,val,cl='')=>'<button class="'+cl+'" data-'+key+'="'+esc(val)+'">'+esc(text)+'</button>'
 
@@ -73,7 +73,7 @@ function meetupList(rows){
  const date=dt.toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'short'})
  const mark=p.date===today()?'오늘':p.date<today()?'지난 일정':''
  const detail=[p.people,p.place,p.memo].filter(Boolean).map(esc).join(' · ')
- return '<div class="item meeting"><button type="button" class="check '+(p.done?'done':'')+'" data-check="'+r.id+'" aria-label="'+esc(p.name)+(p.done?' 완료 취소':' 완료')+'" aria-pressed="'+p.done+'">'+(p.done?'✓':'')+'</button><div><strong>'+hostBadge(p.host)+' '+esc(p.name)+'</strong><div>'+esc(date+' '+(p.time||''))+' '+(!p.done&&mark?pill(mark,'warm'):'')+'</div><small>'+detail+'</small></div>'+btn('수정','id',r.id)+'</div>'
+ return '<div class="item meeting"><button type="button" class="check '+(p.done?'done':'')+'" data-check="'+r.id+'" aria-label="'+esc(p.name)+(p.done?' 완료 취소':' 완료')+'" aria-pressed="'+p.done+'">'+(p.done?'✓':'')+'</button><div><strong>'+hostBadge(p.host)+' '+pill(p.category||'청모')+' '+esc(p.name)+'</strong><div>'+esc(date+' '+(p.time||''))+' '+(!p.done&&mark?pill(mark,'warm'):'')+'</div><small>'+detail+'</small></div>'+btn('수정','id',r.id)+'</div>'
  }).join('')
 }
 const hosts=['신랑','신부','함께']
@@ -82,7 +82,11 @@ function hostBadge(h){
  return '<span class="who who'+i+'">'+(hosts[i]||'미정')+'</span>'
 }
 function meetupPanel(){
- const next=meetings(),done=meetings(true)
+ const match=r=>!filter||(filter==='청모'?(r.payload.category||'청모')==='청모':filter==='기타 일정'&&r.payload.category&&r.payload.category!=='청모')
+ const next=meetings().filter(match),done=meetings(true).filter(match)
+ const prep=(!filter||filter==='준비')?tasks().filter(r=>dateOf(r.payload)):[]
+ const wedding=(!filter||filter==='기타 일정')?settings():null
+ const tabs='<div class="segments agendaFilters">'+['','청모','기타 일정','준비'].map(f=>'<button data-agenda="'+f+'" class="'+(filter===f?'on':'')+'" aria-pressed="'+(filter===f)+'">'+(f||'전체')+'</button>').join('')+'</div>'
  if(!month)month=today().slice(0,7)
  const [year,m]=month.split('-').map(Number),off=new Date(Date.UTC(year,m-1,1)).getUTCDay()
  const groups=new Map()
@@ -91,18 +95,23 @@ function meetupPanel(){
   if(!groups.has(ds))groups.set(ds,[])
   groups.get(ds).push(r.payload)
  }
+ const taskDates=new Set(prep.map(r=>dateOf(r.payload)))
  let grid=[...'일월화수목금토'].map(d=>'<small>'+d+'</small>').join('')+'<span></span>'.repeat(off)
  for(let i=1;i<=new Date(Date.UTC(year,m,0)).getUTCDate();i++){
   const ds=month+'-'+String(i).padStart(2,'0'),rows=groups.get(ds)||[]
-  const labels=rows.map(p=>(p.host||'미정')+' '+(p.time||'')+' '+p.name).join(', ')
+  const labels=rows.map(p=>(p.category||'청모')+' '+(p.host||'미정')+' '+(p.time||'')+' '+p.name).join(', ')
   grid+='<button data-pick="'+ds+'" aria-label="'+esc(ds+' '+labels)+'" aria-pressed="'+(selected===ds)+'" class="'+(ds===today()?'now':'')+'"><b>'+i+'</b>'+
-   rows.map(p=>'<span class="meetTag '+(p.done?'was':'')+'">'+hostBadge(p.host)+'<em>'+esc([p.time,p.name].filter(Boolean).join(' '))+'</em></span>').join('')+'</button>'
+   (ds===wedding?.date?'<span class="dayNote">♥ 본식</span>':'')+(taskDates.has(ds)?'<span class="dayNote">준비</span>':'')+
+   rows.map(p=>'<span class="meetTag '+(p.done?'was':'')+'">'+hostBadge(p.host)+'<small>'+esc(p.category||'청모')+'</small><em>'+esc([p.time,p.name].filter(Boolean).join(' '))+'</em></span>').join('')+'</button>'
  }
  const cards=selected?[...next,...done].filter(r=>r.payload.date===selected):next
  const cal=panel('<div class="bar calTop">'+action('ChevronLeft','이전 달','shift','-1','mini')+'<h3>'+year+'년 '+m+'월</h3>'+action('ChevronRight','다음 달','shift','1','mini')+'</div><div class="meetGrid">'+grid+'</div>')
- const list=panel('<div class="bar sect"><h3>'+(selected?dateKR(selected):'예정된 청모')+' '+pill(cards.length+'건')+'</h3>'+(selected?'<button data-clear-day>전체 보기</button>':'')+'</div>'+(meetupList(cards)||empty(selected?'이날은 청모가 없어요.':'예정된 청모가 없어요.'))+(selected?add('meeting'):''))
- const finished=panel('<details id="finished"><summary>완료한 청모 · '+done.length+'건</summary>'+(meetupList(done)||empty('완료한 청모가 여기에 모여요.'))+'</details>')
- return head('청모 일정','날짜를 누르면 그날의 청모를 보거나 추가할 수 있어요.',add('meeting'))+'<div class="meetLayout">'+cal+'<div>'+list+(selected?'':finished)+'</div></div>'
+ const planned=prep.filter(r=>selected?dateOf(r.payload)===selected:dateOf(r.payload).startsWith(month))
+ const ceremony=wedding&&(selected?wedding.date===selected:wedding.date.startsWith(month))?'<div class="note">♥ 본식 · '+dateKR(wedding.date)+' '+esc(wedding.time)+' · '+esc(wedding.name)+'</div>':''
+ const extra=ceremony+(planned.length?'<h3 class="prepLabel">준비 일정</h3>'+checklist(planned):'')
+ const list=panel('<div class="bar sect"><h3>'+(selected?dateKR(selected):(filter==='준비'?m+'월 준비':'예정된 일정'))+' '+pill(cards.length+planned.length+(ceremony?1:0)+'건')+'</h3>'+(selected?'<button data-clear-day>전체 보기</button>':'')+'</div>'+(meetupList(cards)+extra||empty(selected?'이날은 일정이 없어요.':'예정된 일정이 없어요.'))+(selected?add(filter==='준비'?'task':'meeting'):''))
+ const finished=panel('<details id="finished"><summary>완료한 일정 · '+done.length+'건</summary>'+(meetupList(done)||empty('완료한 일정가 여기에 모여요.'))+'</details>')
+ return head('결혼 캘린더','날짜를 눌러 일정을 확인하거나 추가하세요.',add(filter==='준비'?'task':'meeting'))+tabs+'<div class="meetLayout">'+cal+'<div>'+list+(selected||filter==='준비'?'':finished)+'</div></div>'
 
 }
 
@@ -135,7 +144,7 @@ function page(){
 }
 
 function formField(f,p){
- if(f.startsWith('host:'))return '<fieldset class="wide hosts"><legend>누구의 청모인가요?</legend>'+hosts.map(h=>'<label><input required type="radio" name="host" value="'+h+'" '+(p.host===h?'checked':'')+'>'+hostBadge(h)+'</label>').join('')+'</fieldset>'
+ if(f.startsWith('host:'))return '<fieldset class="wide hosts"><legend>누구 일정인가요?</legend>'+hosts.map(h=>'<label><input required type="radio" name="host" value="'+h+'" '+(p.host===h?'checked':'')+'>'+hostBadge(h)+'</label>').join('')+'</fieldset>'
  let [k,label,t]=f.split(':'),v=p[k]??''
  if(k==='date'&&p.offset!=null)v=dateOf(p)
  const fld=' name="'+k+'" '+(['name','side','amount','quantity'].includes(k)||p.sheet&&['date','time'].includes(k)?'required':'')
@@ -147,6 +156,7 @@ function formField(f,p){
 }
 function editor(kind,r){
  const p=r?.payload||((kind==='meeting'||kind==='task')&&selected?{date:selected}:{}),schema=p.meal?'name:항목 company:업체 quantity:기준인원:n quote:인당견적:n discount:인당할인:n memo:메모:m':schemas[kind]
+ if(!r&&kind==='meeting'&&filter==='기타 일정')p.category='기타'
  const fields=schema.split(' ')
  modal.innerHTML='<form><div class="bar"><h2>'+typeName[kind]+(r?' 수정':' 추가')+'</h2><button type="button" data-close>닫기</button></div><div class="fields">'+fields.map(f=>formField(f,p)).join('')+'</div><output></output><div class="bar foot">'+(r&&!p.meal&&kind!=='settings'?'<button type="button" class="danger" id="archive">휴지통으로</button>':'<span></span>')+'<button class="solid">저장</button></div></form>'
  if(kind==='guest')modal.querySelector('[name=name]').required=false
@@ -163,7 +173,7 @@ function editor(kind,r){
  }}
  grid.addEventListener('input',update);update()
  }
- if(kind==='meeting'){modal.querySelector('[name=date]').required=true;modal.querySelector('[name=name]').placeholder='예: 대학 동기 모임'}
+ if(kind==='meeting'){modal.querySelector('[name=date]').required=true;modal.querySelector('[name=name]').placeholder='예: 사진 셀렉, 대학 동기 모임'}
  modal.showModal()
  if($('#archive'))$('#archive').onclick=()=>save(r,kind,p,true)
  modal.querySelector('form').onsubmit=e=>{
@@ -195,8 +205,9 @@ async function save(r,kind,payload,archived){
   month=payload.date.slice(0,7);if(selected)selected=payload.date
  }
  fetchId++;items=items.filter(x=>x.id!==data.id).concat(data)
+ if(kind==='meeting'&&tab==='meeting'&&!archived&&(!r||r.payload.category!==payload.category))filter=''
  if(modal.open)modal.close()
- render();toast(archived?'휴지통으로 옮겼어요.':kind==='meeting'&&payload.done?'완료한 청모로 옮겼어요.':'저장했어요.')
+ render();toast(archived?'휴지통으로 옮겼어요.':kind==='meeting'&&payload.done?'완료한 일정로 옮겼어요.':'저장했어요.')
  }catch(e){const msg='저장하지 못했어요. 연결 상태와 로그인 정보를 확인해 주세요.';if(modal.open&&$('output'))$('output').textContent=msg;else{if(modal.open)modal.close();toast(msg)}}
  finally{saving=false}
 }

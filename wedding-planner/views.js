@@ -6,7 +6,7 @@ const dateKR=(s,full=false)=>new Date(s+'T12:00+09:00').toLocaleDateString('ko-K
 const daysLeft=s=>Math.round((Date.parse(s)-Date.parse(today()))/86400000)
 const dday=n=>n===0?'D-DAY':n>0?'D−'+n:'D+'+(-n)
 const action=(icon,label,key,v='',css='')=>`<button type="button" class="act ${css}" data-${key}="${esc(v)}" aria-label="${esc(label)}" title="${esc(label)}">${glyph(icon)}<span>${esc(label)}</span></button>`
-const add=k=>action('Plus',({meeting:'청모 추가',task:'일정 추가',budget:'예산 추가',guest:'하객 추가',gift:'축의금 기록',other:'항목 추가',prop:'소품 추가',vendor:'업체 추가'})[k],'add',k,'solid')
+const add=k=>action('Plus',({meeting:'일정 추가',task:'할 일 추가',budget:'예산 추가',guest:'하객 추가',gift:'축의금 기록',other:'항목 추가',prop:'소품 추가',vendor:'업체 추가'})[k],'add',k,'solid')
 function themeButton(){let dark=document.documentElement.classList.contains('dark');return action(dark?'Sun':'Moon',dark?'라이트 모드':'다크 모드','theme','','mini')}
 document.documentElement.classList.toggle('dark',localStorage.getItem('wed-theme')==='dark')
 function layout(){
@@ -33,9 +33,9 @@ function overview(){
  const pie=side.map(k=>sum(g.filter(r=>r.payload.side===k),'count')),share=pie[0]*100/(pie[0]+pie[1]||1)
  return `<div class="hero privateHero"><div><small>OUR WEDDING</small><h1>${dateKR(s.date,true)}</h1><div class="facts"><span>${glyph('Clock',17)}${esc(s.time)}</span><span>${glyph('MapPin',17)}${esc(s.name)}</span></div></div><div class="dateStamp"><strong>${dday(daysLeft(s.date))}</strong>${action('Pencil','예식 정보','id',all('settings')[0].id)}</div></div>
  <div class="quick">${['task','meeting','guest','budget'].map(add).join('')}</div>
- <div class="metrics">${metric('task','준비 진척도',Math.round(100*n/(ts.length||1))+'%',n+' / '+ts.length+'개 완료')+metric('budget','식대 제외 예산',won(sum(b,'total')),'남은 잔금 '+won(rem))+metric('guest','예상 하객',sum(g,'count')+'명','인원 미입력 '+g.filter(r=>r.payload.count==null).length+'건')+metric('meeting','예정된 청모',pending.length+'건','완료한 모임 '+meetings(true).length+'건')}</div>
+ <div class="metrics">${metric('task','준비 진척도',Math.round(100*n/(ts.length||1))+'%',n+' / '+ts.length+'개 완료')+metric('budget','식대 제외 예산',won(sum(b,'total')),'남은 잔금 '+won(rem))+metric('guest','예상 하객',sum(g,'count')+'명','인원 미입력 '+g.filter(r=>r.payload.count==null).length+'건')+metric('meeting','예정된 일정',pending.length+'건','완료한 일정 '+meetings(true).length+'건')}</div>
  <div class="cols"><div>${block('다가오는 준비 일정','task',`<progress value="${n}" max="${ts.length||1}"></progress>`+checklist(ts.filter(r=>!r.payload.done).slice(0,5)))+
- block('청첩장 모임','meeting',pending.length?meetupList(pending.slice(0,3)):`<div class="vacant">예정된 청모가 없어요.${add('meeting')}</div>`)}</div><div>${
+ block('다가오는 약속','meeting',pending.length?meetupList(pending.slice(0,3)):`<div class="vacant">예정된 일정가 없어요.${add('meeting')}</div>`)}</div><div>${
  block('남은 결제','budget',unpaid.slice(0,4).map(r=>`<button class="payrow" data-id="${r.id}"><span>${esc(nameOf(r))}</span><b>${won(r.payload.balance)}</b></button>`).join('')||empty('남은 잔금이 없어요.'))+
  block('양가 예상 인원','guest',`<div class="gauge"><div class="donut" style="--share:${share}%"><b>${sum(g,'count')}명</b></div><div>${side.map((s,i)=>`<div class="bar"><span>${s}측</span><b>${pie[i]}명</b></div>`).join('')}</div></div>`)}
  <a class="sheetLink" target="_blank" rel="noreferrer" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(s.sheet)}/edit">${glyph('NotebookPen')}원본 시트 열기 ${glyph('ArrowUpRight',16)}</a><small class="caption">수정 내용은 플래너에만 저장돼요.</small></div></div>`
@@ -61,7 +61,7 @@ function navigate(){
 function landing(message=''){
  layout()
  const milestones=[['120일 전','양가 하객 명단 정리'],['90일 전','청첩장 문구와 인쇄 수량 확인'],['60일 전','참석 여부 확인'],['45일 전','사회자와 본식 순서 조율'],['30일 전','업체 잔금과 결제일 확인'],['14일 전','보증인원 확정 기한 확인'],['7일 전','의상·부케·반지와 당일 동선 확인'],['전날','준비물 최종 점검']]
- const list=[['guest','양가 명단과 참석 여부'],['meeting','날짜별 청첩장 모임'],['budget','계약금과 남은 결제'],['gift','축의금과 감사 인사'],['photo','촬영 소품과 스냅 업체']]
+ const list=[['guest','양가 명단과 참석 여부'],['meeting','청모와 결혼 일정'],['budget','계약금과 남은 결제'],['gift','축의금과 감사 인사'],['photo','촬영 소품과 스냅 업체']]
  main.innerHTML=`<div class="welcome"><div class="hero"><small>OUR WEDDING</small><h1>우리의 결혼 준비</h1><p>첫 준비부터 예식 당일까지, 둘이 함께.</p>${action('LockKeyhole','둘만의 플래너 열기','login')}</div><div class="gateBar">${glyph('LockKeyhole',16)}여행 플래너와 같은 계정으로 로그인하세요.<a href="../travel-planner/">여행 플래너 ↗</a></div></div>
  <div class="cols welcomeCols">${panel(`<div class="bar sect"><h3 class="row">${glyph('CalendarDays')}예식 전 체크리스트</h3>${pill('추천 일정')}</div>`+milestones.map(([d,t])=>`<button class="planLink" data-login="task"><span>${d}</span><b>${t}</b>${glyph('ChevronRight',16)}</button>`).join(''))+
  panel(`<div class="bar sect"><h3>바로 가기</h3>${glyph('LockKeyhole',16)}</div>`+list.map(([k,t])=>`<button class="launch" data-login="${k}"><i>${glyph(icons[k],21)}</i><div><b>${nav[k]}</b><small>${t}</small></div>${glyph('ChevronRight',16)}</button>`).join(''))}</div>`
@@ -75,8 +75,8 @@ function monthView(){
  const cal=`<div class="bar calTop">${action('ChevronLeft','이전 달','shift','-1','mini')}<h3>${year}년 ${m}월</h3>${action('ChevronRight','다음 달','shift','1','mini')}</div><div class="month">${[...'일월화수목금토'].map(d=>`<small>${d}</small>`).join('')+'<span></span>'.repeat(off)+Array.from({length:days},(_,i)=>{
  const ds=month+'-'+String(i+1).padStart(2,'0'),rows=data.filter(r=>dateOf(r.payload)===ds)
  return `<button class="${selected===ds?'picked':ds===today()?'today':''}" data-pick="${ds}">${i+1}<div>${rows.some(r=>r.kind==='task')?'<i></i>':''}${rows.some(r=>r.kind==='meeting')?'<i class="rose"></i>':''}${settings().date===ds?'♥':''}</div></button>`
- }).join('')}</div><div class="legend"><i></i>준비 일정 <i class="rose"></i>청모 <span>♥ 예식</span></div>`
- return '<div class="cols calCols">'+panel(cal)+panel(`<div class="bar sect"><h3>${selected?dateKR(selected):m+'월 일정'}</h3>${add('task')}</div>`+(hasWedding&&(!selected||selected===settings().date)?`<div class="note">♥ ${dateKR(settings().date)} · ${esc(settings().name)}</div>`:'')+(pick.length?pick.sort((a,b)=>dateOf(a.payload).localeCompare(dateOf(b.payload))).map(r=>r.kind==='meeting'?meetupList([r]):checklist([r])).join(''):empty('준비 일정과 청모가 없어요.'))+add('meeting'))+'</div>'
+ }).join('')}</div><div class="legend"><i></i>준비 일정 <i class="rose"></i>결혼 일정 <span>♥ 예식</span></div>`
+ return '<div class="cols calCols">'+panel(cal)+panel(`<div class="bar sect"><h3>${selected?dateKR(selected):m+'월 일정'}</h3>${add('task')}</div>`+(hasWedding&&(!selected||selected===settings().date)?`<div class="note">♥ ${dateKR(settings().date)} · ${esc(settings().name)}</div>`:'')+(pick.length?pick.sort((a,b)=>dateOf(a.payload).localeCompare(dateOf(b.payload))).map(r=>r.kind==='meeting'?meetupList([r]):checklist([r])).join(''):empty('준비 일정과 약속이 없어요.'))+add('meeting'))+'</div>'
 }
 function taskPage(){
  const ts=tasks(),done=ts.filter(r=>r.payload.done).length
@@ -118,6 +118,7 @@ function viewClick(a,el){
  if('more'in a){limit+=50;$('#results').innerHTML=content();return true}
  if(a.mode){calendar=a.mode==='cal';if(calendar&&!selected){const first=tasks().concat(meetings()).filter(r=>!r.payload.done&&dateOf(r.payload)>=today()).sort((a,b)=>dateOf(a.payload).localeCompare(dateOf(b.payload)))[0];month=first?dateOf(first.payload).slice(0,7):today().slice(0,7)}render();return true}
  if(a.shift){let [y,m]=month.split('-').map(Number);month=new Date(Date.UTC(y,m-1+Number(a.shift),1)).toISOString().slice(0,7);selected='';render();return true}
+ if('agenda'in a){filter=a.agenda;selected='';render();return true}
  if('clearDay'in a){selected='';render();return true}
  if(a.pick){selected=a.pick===selected?'':a.pick;render();return true}
 }
