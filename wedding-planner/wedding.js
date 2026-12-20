@@ -13,7 +13,7 @@ const nav={home:'한눈에',task:'준비 일정',budget:'예산',guest:'하객',
 const typeName={settings:'예식 정보',task:'준비 일정',guest:'하객',meeting:'청모',gift:'축의금',prop:'촬영 소품',vendor:'촬영 업체',budget:'예산 항목',other:'별도 예산'}
 const side=['신랑','신부'],states=['미정','확정','불참']
 const schemas={
- meeting:'name:모임명 date:날짜:d time:시간:t place:장소 people:참석자 memo:메모:m done:모임완료:c',
+ meeting:'host:누구의청모 name:모임명 date:날짜:d time:시간:t place:장소 people:참석자 memo:메모:m done:모임완료:c',
  settings:'name:예식장 date:예식일:d time:예식시각:t memo:메모:m',
  task:'name:할일 category:분류 date:예정일:d owner:담당 memo:메모:m done:완료:c',
  guest:'side:구분:s group:관계 name:이름 affiliation:소속 count:예상인원:h status:참석여부:s invitation:청첩장:s memo:메모:m',
@@ -73,20 +73,43 @@ function meetupList(rows){
  const date=dt.toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'short'})
  const mark=p.date===today()?'오늘':p.date<today()?'지난 일정':''
  const detail=[p.people,p.place,p.memo].filter(Boolean).map(esc).join(' · ')
- return '<div class="item meeting"><button type="button" class="check '+(p.done?'done':'')+'" data-check="'+r.id+'" aria-label="'+esc(p.name)+(p.done?' 완료 취소':' 완료')+'" aria-pressed="'+p.done+'">'+(p.done?'✓':'')+'</button><div><strong>'+esc(p.name)+'</strong><div>'+esc(date+' '+(p.time||''))+' '+(!p.done&&mark?pill(mark,'warm'):'')+'</div><small>'+detail+'</small></div>'+btn('수정','id',r.id)+'</div>'
+ return '<div class="item meeting"><button type="button" class="check '+(p.done?'done':'')+'" data-check="'+r.id+'" aria-label="'+esc(p.name)+(p.done?' 완료 취소':' 완료')+'" aria-pressed="'+p.done+'">'+(p.done?'✓':'')+'</button><div><strong>'+hostBadge(p.host)+' '+esc(p.name)+'</strong><div>'+esc(date+' '+(p.time||''))+' '+(!p.done&&mark?pill(mark,'warm'):'')+'</div><small>'+detail+'</small></div>'+btn('수정','id',r.id)+'</div>'
  }).join('')
+}
+const hosts=['신랑','신부','함께']
+function hostBadge(h){
+ const i=hosts.indexOf(h)
+ return '<span class="who who'+i+'">'+(hosts[i]||'미정')+'</span>'
 }
 function meetupPanel(){
  const next=meetings(),done=meetings(true)
- return head('청모 일정','모임을 마치면 왼쪽 원을 눌러 완료하세요.',btn('＋ 청모 추가','add','meeting','solid'))+
- panel('<div class="bar"><h3>예정된 청모</h3>'+pill(next.length+'건')+'</div>'+(meetupList(next)||empty('예정된 청모가 없어요. 날짜가 정해지면 추가해 주세요.')))+
- panel('<details id="finished"><summary>완료한 청모 · '+done.length+'건</summary>'+ (meetupList(done)||empty('완료한 청모가 여기에 모여요.'))+'</details>')
+ if(!month)month=today().slice(0,7)
+ const [year,m]=month.split('-').map(Number),off=new Date(Date.UTC(year,m-1,1)).getUTCDay()
+ const groups=new Map()
+ for(const r of [...next,...done]){
+  const ds=r.payload.date
+  if(!groups.has(ds))groups.set(ds,[])
+  groups.get(ds).push(r.payload)
+ }
+ let grid=[...'일월화수목금토'].map(d=>'<small>'+d+'</small>').join('')+'<span></span>'.repeat(off)
+ for(let i=1;i<=new Date(Date.UTC(year,m,0)).getUTCDate();i++){
+  const ds=month+'-'+String(i).padStart(2,'0'),rows=groups.get(ds)||[]
+  const labels=rows.map(p=>(p.host||'미정')+' '+(p.time||'')+' '+p.name).join(', ')
+  grid+='<button data-pick="'+ds+'" aria-label="'+esc(ds+' '+labels)+'" aria-pressed="'+(selected===ds)+'" class="'+(ds===today()?'now':'')+'"><b>'+i+'</b>'+
+   rows.map(p=>'<span class="meetTag '+(p.done?'was':'')+'">'+hostBadge(p.host)+'<em>'+esc([p.time,p.name].filter(Boolean).join(' '))+'</em></span>').join('')+'</button>'
+ }
+ const cards=selected?[...next,...done].filter(r=>r.payload.date===selected):next
+ const cal=panel('<div class="bar calTop">'+action('ChevronLeft','이전 달','shift','-1','mini')+'<h3>'+year+'년 '+m+'월</h3>'+action('ChevronRight','다음 달','shift','1','mini')+'</div><div class="meetGrid">'+grid+'</div>')
+ const list=panel('<div class="bar sect"><h3>'+(selected?dateKR(selected):'예정된 청모')+' '+pill(cards.length+'건')+'</h3>'+(selected?'<button data-clear-day>전체 보기</button>':'')+'</div>'+(meetupList(cards)||empty(selected?'이날은 청모가 없어요.':'예정된 청모가 없어요.'))+(selected?add('meeting'):''))
+ const finished=panel('<details id="finished"><summary>완료한 청모 · '+done.length+'건</summary>'+(meetupList(done)||empty('완료한 청모가 여기에 모여요.'))+'</details>')
+ return head('청모 일정','날짜를 누르면 그날의 청모를 보거나 추가할 수 있어요.',add('meeting'))+'<div class="meetLayout">'+cal+'<div>'+list+(selected?'':finished)+'</div></div>'
+
 }
 
 function page(){
  if(tab==='home')return overview()
  if(tab==='meeting')return meetupPanel()
- if(tab==='archive')return head('휴지통','보관한 항목을 다시 가져올 수 있어요.')+panel(items.filter(r=>r.archived).map(r=>'<div class="item"><div>'+esc(nameOf(r))+' · '+typeName[r.kind]+'</div>'+btn('복원','restore',r.id)+'</div>').join('')||empty('보관한 항목이 없어요.'))
+ if(tab==='archive')return head('휴지통','보관한 항목을 다시 가져올 수 있어요.')+panel(items.filter(r=>r.archived).map(r=>'<div class="item"><div>'+(r.kind==='meeting'?hostBadge(r.payload.host)+' ':'')+esc(nameOf(r))+' · '+typeName[r.kind]+'</div>'+btn('복원','restore',r.id)+'</div>').join('')||empty('보관한 항목이 없어요.'))
  const list=all(tab),distinct=k=>[...new Set(list.map(r=>r.payload[k]).filter(Boolean))]
  if(tab==='task')return taskPage()
 
@@ -112,6 +135,7 @@ function page(){
 }
 
 function formField(f,p){
+ if(f.startsWith('host:'))return '<fieldset class="wide hosts"><legend>누구의 청모인가요?</legend>'+hosts.map(h=>'<label><input required type="radio" name="host" value="'+h+'" '+(p.host===h?'checked':'')+'>'+hostBadge(h)+'</label>').join('')+'</fieldset>'
  let [k,label,t]=f.split(':'),v=p[k]??''
  if(k==='date'&&p.offset!=null)v=dateOf(p)
  const fld=' name="'+k+'" '+(['name','side','amount','quantity'].includes(k)||p.sheet&&['date','time'].includes(k)?'required':'')
@@ -167,6 +191,9 @@ async function save(r,kind,payload,archived){
  const {data,error}=await (r?q.update({payload,archived}).eq('id',r.id).eq('revision',r.revision):q.insert({id:crypto.randomUUID(),kind,payload})).select().maybeSingle()
  if(error)throw error
  if(!data){modal.close();await refresh();toast('다른 기기에서 먼저 수정했어요. 최신 내용을 다시 확인해 주세요.');return}
+ if(kind==='meeting'&&tab==='meeting'&&!archived&&(!r||r.payload.date!==payload.date)){
+  month=payload.date.slice(0,7);if(selected)selected=payload.date
+ }
  fetchId++;items=items.filter(x=>x.id!==data.id).concat(data)
  if(modal.open)modal.close()
  render();toast(archived?'휴지통으로 옮겼어요.':kind==='meeting'&&payload.done?'완료한 청모로 옮겼어요.':'저장했어요.')

@@ -54,7 +54,7 @@ function render(){
 }
 function navigate(){
  if(modal.open)modal.close()
- let k=location.hash.slice(1);tab=Object.hasOwn(nav,k)?k:'home';search=filter=status=group=selected='';limit=50;calendar=false;render();window.scrollTo(0,0)
+ let k=location.hash.slice(1);tab=Object.hasOwn(nav,k)?k:'home';search=filter=status=group=selected='';limit=50;calendar=false;if(tab==='meeting')month=(meetings().find(r=>r.payload.date>=today())?.payload.date||today()).slice(0,7);render();window.scrollTo(0,0)
 }
 
 
@@ -118,6 +118,7 @@ function viewClick(a,el){
  if('more'in a){limit+=50;$('#results').innerHTML=content();return true}
  if(a.mode){calendar=a.mode==='cal';if(calendar&&!selected){const first=tasks().concat(meetings()).filter(r=>!r.payload.done&&dateOf(r.payload)>=today()).sort((a,b)=>dateOf(a.payload).localeCompare(dateOf(b.payload)))[0];month=first?dateOf(first.payload).slice(0,7):today().slice(0,7)}render();return true}
  if(a.shift){let [y,m]=month.split('-').map(Number);month=new Date(Date.UTC(y,m-1+Number(a.shift),1)).toISOString().slice(0,7);selected='';render();return true}
+ if('clearDay'in a){selected='';render();return true}
  if(a.pick){selected=a.pick===selected?'':a.pick;render();return true}
 }
 
