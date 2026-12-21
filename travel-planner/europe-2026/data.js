@@ -32,19 +32,19 @@ window.seed={
         {
           "time": "16:25",
           "name": "파리 샤를 드골 공항 도착",
-          "detail": "입국심사와 수하물 수령 17:25까지 → 17:45 RER역 이동. 나비고 앱 주간권 구매.",
+          "detail": "16:22 착륙, 16:33 게이트 도착. eSIM 켜고 수하물 수령. 나비고 주간권 2인 구매 완료 (€32.40×2).",
           "place": "Paris Charles de Gaulle Airport Terminal 2"
         },
         {
           "time": "17:45",
-          "name": "RER B → 파리 북역 → 54번 버스",
-          "detail": "17:45 공항 T2역에서 RER B 탑승 → 18:20 Gare du Nord 하차 → 18:35 54번 버스 탑승 → 19:10 하차 후 도보 5분",
+          "name": "RER B → Gare du Nord 환승 → 숙소",
+          "detail": "RER B STAR Robinson 방향 탑승 → Gare du Nord에서 RER E Magenta 환승 → Haussmann–Saint-Lazare에서 13호선 Les Courtilles 방향 → Mairie de Clichy 하차",
           "place": "Gare du Nord Paris"
         },
         {
           "time": "19:15",
           "name": "체크인 · 저녁과 휴식",
-          "detail": "19:15 도착 예정",
+          "detail": "숙소 체크인 완료. 도시세 약 ₩73,250 상당 결제 완료 (휘). 저녁: 로스트치킨 다리 €3.74 + 생수 €0.85×2 = €5.44 (휘 결제)",
           "place": ""
         }
       ]
