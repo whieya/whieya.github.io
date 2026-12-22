@@ -32,7 +32,7 @@ window.seed={
         {
           "time": "16:25",
           "name": "파리 샤를 드골 공항 도착",
-          "detail": "16:22 착륙, 16:33 게이트 도착. eSIM 켜고 수하물 수령. 나비고 주간권 2인 구매 완료 (€32.40×2).",
+          "detail": "16:22 착륙, 16:33 게이트 도착. eSIM 켜고 수하물 수령. 나비고 주간권 각자 결제 완료 (€32.40씩).",
           "place": "Paris Charles de Gaulle Airport Terminal 2"
         },
         {
