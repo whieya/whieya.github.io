@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#132d41">
 <meta name="color-scheme" content="only light">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<!-- itinerary-build: 2026-12-23-strasbourg-v2 -->
 <script id="tripThemeBootstrap">
 (() => {
   'use strict';
@@ -2313,7 +2315,7 @@ const days=t.days.map(({city,title,items},i)=>({date:date(i),subtitle:city===tit
 const built=t.id==='europe-2026',london=built&&new Date()>=new Date('2026-12-26T20:30:00Z')
 const zone=london?'Europe/London':t.zone
 window.TRIP_CONFIG={
- tripId:t.id,cacheNamespace:built?'public_final_2026_1223':'myplan_'+t.id,locale:'ko-KR',schemaVersion:7,exportBaseName:t.id,
+ tripId:t.id,cacheNamespace:built?'public_final_2026_1223v2':'myplan_'+t.id,locale:'ko-KR',schemaVersion:7,exportBaseName:t.id,
  title:t.name,pageTitle:t.name,kicker:built?'FRANCE  /  UNITED KINGDOM':'TRAVEL PLANNER',
  travelDatesLabel:t.start.replaceAll('-','.')+' – '+t.end.replaceAll('-','.'),routeLabel:t.route,
  tripStart:t.start+'T00:00:00+09:00',tripEnd:t.end+'T23:59:59'+(built?'Z':'+09:00'),
