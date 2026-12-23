@@ -139,44 +139,86 @@ window.seed={
         },
         {
           "time": "10:13",
-          "name": "스트라스부르 도착",
-          "detail": "스트라스부르역 10:13 도착 → 도보 15분 → 쁘띠프랑스 10:40 도착",
-          "place": ""
+          "name": "스트라스부르역 도착",
+          "detail": "10:13 스트라스부르역 도착 → 역 앞 빵집으로 이동",
+          "place": "Gare de Strasbourg"
         },
         {
-          "time": "10:40",
-          "name": "쁘띠프랑스 산책",
-          "detail": "쁘띠프랑스 10:40-12:00 산책",
+          "time": "10:20",
+          "name": "La Gare'Mandise - Boulangerie Pâtisserie Salon de thé",
+          "detail": "역 앞 빵집에서 점심 · 10:20-10:50",
+          "place": "La Gare'Mandise - Boulangerie Pâtisserie Salon de thé Strasbourg"
+        },
+        {
+          "time": "10:50",
+          "name": "쁘띠프랑스로 이동",
+          "detail": "10:50 빵집 출발 → 도보 약 20분 → 11:10 쁘띠프랑스 도착",
           "place": "La Petite France"
         },
         {
-          "time": "12:00",
-          "name": "브로이유 마켓+점심",
-          "detail": "쁘띠프랑스 12:00 출발 도보 → 브로이유 광장 12:10 도착, 점심/마켓 13:00까지",
-          "place": "Place Broglie"
+          "time": "11:10",
+          "name": "쁘띠프랑스 산책",
+          "detail": "쁘띠프랑스 11:10-12:50 산책",
+          "place": "La Petite France"
         },
         {
-          "time": "13:00",
-          "name": "대성당 내부",
-          "detail": "브로이유 13:00 출발 도보 5분 → 대성당 13:05 입장, 14:30까지",
+          "time": "12:50",
+          "name": "스트라스부르 노트르담 대성당으로 이동",
+          "detail": "12:50 쁘띠프랑스 출발 → 도보 약 10분 → 13:00 대성당 도착",
           "place": "Cathédrale Notre-Dame de Strasbourg"
         },
         {
+          "time": "13:00",
+          "name": "스트라스부르 노트르담 대성당",
+          "detail": "대성당 내부 13:00-14:00 관람",
+          "place": "Cathédrale Notre-Dame de Strasbourg"
+        },
+        {
+          "time": "14:00",
+          "name": "크리스마스 마켓",
+          "detail": "14:00-14:50 대성당 주변 크리스마스 마켓 → 식당으로 이동",
+          "place": "Place de la Cathédrale Strasbourg"
+        },
+        {
           "time": "15:00",
-          "name": "클레베르 광장 트리",
-          "detail": "대성당 14:30 출발 도보 → 클레베르 광장 15:00 도착, 16:30까지",
+          "name": "Winstub Le Clou 저녁",
+          "detail": "15:00-16:30 저녁 (1시간 30분) · 2인 예약 요청 제출, 확정 대기 중",
+          "place": "Winstub Le Clou 3 Rue du Chaudron Strasbourg"
+        },
+        {
+          "time": "16:30",
+          "name": "Place Kléber로 이동",
+          "detail": "16:30 식당 출발 → 도보 약 5분 → Place Kléber 도착",
           "place": "Place Kléber"
         },
         {
-          "time": "17:00",
-          "name": "이른 저녁, 야경",
-          "detail": "클레베르 16:30 출발 → 쁘띠프랑스 야경/저녁 17:00-18:00",
-          "place": ""
+          "time": "16:35",
+          "name": "Place Kléber 크리스마스 트리",
+          "detail": "Place Kléber 16:35-17:20 · 해진 뒤 트리 점등",
+          "place": "Place Kléber"
         },
         {
-          "time": "18:15",
-          "name": "스트라스부르역 도착 목표",
-          "detail": "쁘띠프랑스 18:00 출발 도보 15분 → 스트라스부르역 18:15 도착 (OUIGO 19:19, 여유 64분)",
+          "time": "17:20",
+          "name": "Place Broglie로 이동",
+          "detail": "17:20 Place Kléber 출발 → 도보 약 10분 → 17:30 Place Broglie 도착",
+          "place": "Place Broglie"
+        },
+        {
+          "time": "17:30",
+          "name": "Place Broglie 크리스마스 마켓",
+          "detail": "Place Broglie 크리스마스 마켓 17:30-18:25",
+          "place": "Place Broglie"
+        },
+        {
+          "time": "18:25",
+          "name": "스트라스부르역으로 이동",
+          "detail": "18:25 Place Broglie 출발 → 도보 약 15분 → 18:40 스트라스부르역 도착 (기차 19:19, 39분 전)",
+          "place": "Gare de Strasbourg"
+        },
+        {
+          "time": "18:40",
+          "name": "스트라스부르역 도착",
+          "detail": "18:40 역 도착 · OUIGO 19:19 탑승 대기",
           "place": "Gare de Strasbourg"
         },
         {
