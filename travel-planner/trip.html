@@ -2222,6 +2222,12 @@ window.seed={
           "name": "타워브릿지",
           "detail": "도보/지하철 약 25분",
           "place": "Tower Bridge, London SE1 2UP, United Kingdom"
+        },
+        {
+          "time": "17:20",
+          "name": "Christmas at Kew",
+          "detail": "Elizabeth Gate 입장 · 성인 2명 예약완료 £74 · Ticket ID 163747744 · 타워브릿지에서 16:00쯤 출발",
+          "place": "Elizabeth Gate, Kew Gardens, Richmond TW9 3AE, United Kingdom"
         }
       ]
     },
@@ -2315,7 +2321,7 @@ const days=t.days.map(({city,title,items},i)=>({date:date(i),subtitle:city===tit
 const built=t.id==='europe-2026',london=built&&new Date()>=new Date('2026-12-26T20:30:00Z')
 const zone=london?'Europe/London':t.zone
 window.TRIP_CONFIG={
- tripId:t.id,cacheNamespace:built?'public_final_2026_1223v3':'myplan_'+t.id,locale:'ko-KR',schemaVersion:7,exportBaseName:t.id,
+ tripId:t.id,cacheNamespace:built?'public_final_2026_1225v1':'myplan_'+t.id,locale:'ko-KR',schemaVersion:7,exportBaseName:t.id,
  title:t.name,pageTitle:t.name,kicker:built?'FRANCE  /  UNITED KINGDOM':'TRAVEL PLANNER',
  travelDatesLabel:t.start.replaceAll('-','.')+' – '+t.end.replaceAll('-','.'),routeLabel:t.route,
  tripStart:t.start+'T00:00:00+09:00',tripEnd:t.end+'T23:59:59'+(built?'Z':'+09:00'),
